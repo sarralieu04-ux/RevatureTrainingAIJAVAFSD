@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple To-Do App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="todo-container">
+    <h1>Alieu Sarr simple task program: My To-Do List</h1>
+    
+    <!-- Dynamic feedback message area -->
+    <p id="message-box" class="message"></p>
+
+    <div class="input-group">
+      <input type="text" id="task-input" placeholder="Enter task (max 25 chars)...">
+      <button id="add-btn">Add Task</button>
+    </div>
+
+    <!-- Task list populated dynamically via JavaScript -->
+    <ul id="task-list"></ul>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
