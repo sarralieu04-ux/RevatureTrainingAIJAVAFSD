@@ -1,3 +1,4 @@
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Scanner;
@@ -38,3 +39,54 @@ public class Q9 {
         scanner.close();
     }
 }
+
+public static void scan(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        // 1. Integer types
+        byte byteVal = sc.nextByte();
+        short shortVal = sc.nextShort();
+        int intVal = sc.nextInt();
+        long longVal = sc.nextLong();
+
+        // 2. Floating-point types
+        float floatVal = sc.nextFloat();
+        double doubleVal = sc.nextDouble();
+
+        // 3. Boolean type
+        boolean boolVal = sc.nextBoolean();
+
+        // 4. Character type (Scanner lacks a direct nextChar() method)
+        char charVal = sc.next().charAt(0);
+
+        // 5. String types
+        String singleWord = sc.next();      // Reads up to the next whitespace
+        sc.nextLine();                      // Clears the leftover newline character
+        String fullLine = sc.nextLine();    // Reads the entire remaining line
+
+        System.out.println("The temperature in " + city + " is " + temperature + " degrees.");
+
+        // Print values to verify
+        System.out.println("byte: " + byteVal);
+        System.out.println("short: " + shortVal);
+        System.out.println("int: " + intVal);
+        System.out.println("long: " + longVal);
+        System.out.println("float: " + floatVal);
+        System.out.println("double: " + doubleVal);
+        System.out.println("boolean: " + boolVal);
+        System.out.println("char: " + charVal);
+        System.out.println("Word: " + singleWord);
+        System.out.println("Line: " + fullLine);
+
+        sc.close();
+    }
+
+
+/*
+Q10 predicted output:
+True, false, true, java programming, java.
+
+
+
+
+*/

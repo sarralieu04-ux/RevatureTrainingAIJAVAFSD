@@ -12,18 +12,12 @@ public class Vehicle {
         System.out.println("Please enter number of vehicles you want to rent");
         int numVehicles = sc.nextInt();
         sc.nextLine();
-        String[][] vehicles = new String[numVehicles][4];
+        String[][] vehicles = new String[numVehicles][5];
 
         for (int i = 0; i < numVehicles; i++) {
             System.out.println("Please enter vehicle type (1-Car or 2-Bike): ");
             int vehicleType = sc.nextInt();
             sc.nextLine();
-
-            if (vehicleType == 1) {
-                vehicles[i][0] = "Car";
-            } else {
-                vehicles[i][0] = "Bike";
-            }
 
             System.out.println("Please enter the model: ");
             String model = sc.nextLine();
@@ -36,24 +30,35 @@ public class Vehicle {
             int days = sc.nextInt();
             sc.nextLine();
 
+            double insuranceChargePerDay = 0;
             if (vehicleType == 1){
                 System.out.println("Please enter the insurance charge per day for the car: ");
-                double insuranceChargePerDay = sc.nextDouble();
+                insuranceChargePerDay = sc.nextDouble();
                 sc.nextLine();
             } 
-            double rent = calculateRent(ratePerDay, days);
+
+            Vehicle vehicle;
+            if (vehicleType == 1) {
+                vehicles[i][0] = "Car";
+                vehicle = new Car(i + 1, model, ratePerDay, days, insuranceChargePerDay);
+            } else {
+                vehicles[i][0] = "Bike";
+                vehicle = new Bike(i + 1, model, ratePerDay, days);
+            }
+            
+            double rent = vehicle.calculateRent();
 
             vehicles[i][1] = model;
             vehicles[i][2] = String.valueOf(ratePerDay);
             vehicles[i][3] = String.valueOf(days);
+            vehicles[i][4] = String.valueOf(rent);
         }
         for (int i = 0; i < numVehicles; i++) {
             System.out.print("Vehicle Type: " + vehicles[i][0] + " | ");
             System.out.print("Model: " + vehicles[i][1]+ " | ");
             System.out.print("Rate Per Day: " + vehicles[i][2]+ " | ");
             System.out.print("Days: " + vehicles[i][3]+ " | ");
-            System.out.println("Total Rent: " + calculateRent(Double.parseDouble(vehicles[i][2]), Integer.parseInt(vehicles[i][3])));
-            System.out.print();
+            System.out.println("Total Rent: " + vehicles[i][4] );
         
         }
 
