@@ -5,6 +5,10 @@ public class CurrentAccount extends Account {
         super(customer, Type.CURRENT);
     }
 
+    public CurrentAccount(Customer customer, long accountNumber, double balance) {
+        super(customer, Type.CURRENT, accountNumber, balance);
+    }
+
     @Override
     protected double getMinimumBalance() {
         return -500.0;

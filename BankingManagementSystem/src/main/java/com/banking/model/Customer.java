@@ -21,6 +21,12 @@ public class Customer {
         accountCount++;
     }
 
+    public void unregisterAccount() {
+        if (accountCount > 0) {
+            accountCount--;
+        }
+    }
+
     public boolean hasMultipleAccounts() {
         return accountCount > 1;
     }

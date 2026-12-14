@@ -9,6 +9,12 @@ public class SavingsAccount extends Account {
         super(customer, Type.SAVINGS);
     }
 
+    
+    public SavingsAccount(Customer customer, long accountNumber, double balance) {
+        super(customer, Type.SAVINGS, accountNumber, balance);
+    }
+        
+
     public static void validateOpeningDeposit(double amount) throws InsufficientBalanceException {
         if (!Double.isFinite(amount) || amount < MINIMUM_BALANCE) {
             throw new InsufficientBalanceException(

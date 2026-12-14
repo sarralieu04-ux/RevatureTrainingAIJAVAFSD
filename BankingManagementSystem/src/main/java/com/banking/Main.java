@@ -1,6 +1,5 @@
 package com.banking;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -11,25 +10,26 @@ import com.banking.model.SavingsAccount;
 import com.banking.exception.InvalidAccountException;
 import com.banking.exception.InsufficientBalanceException;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 import com.banking.operations.BankingOperations;
-
-import com.banking.database.DBConnection; 
 
 
 public class Main {
     public static void main(String[] args) {
-        try (Connection conn = DBConnection.getConnection()) {
-            System.out.println("Connected to MySQL database: " + conn.getCatalog());
+        BankingOperations ops = new BankingOperations();
+        List<Customer> currentCustomers;
+        List<Account> currentAccounts;
+        try {
+            currentCustomers = ops.loadCustomers();
+            currentAccounts = ops.loadAccounts(currentCustomers);
+            System.out.println("Loaded " + currentCustomers.size() + " customers and "
+                    + currentAccounts.size() + " accounts from the database.");
         } catch (SQLException e) {
-            System.out.println("Database connection failed: " + e.getMessage());
+            System.out.println("Database import failed: " + e.getMessage());
+            return;
         }
 
         Scanner sc = new Scanner(System.in);
-        BankingOperations ops = new BankingOperations();
-        List<Customer> currentCustomers = new ArrayList<>();
-        List<Account> currentAccounts = new ArrayList<>();
         while (true) {
             System.out.println("====================================");
             System.out.println("Welcome to the Banking Management System");
@@ -139,6 +139,13 @@ public class Main {
                             continue;
                         }
 
+                        try {
+                            ops.addAccount(newAccount);
+                        } catch (SQLException e) {
+                            accountCustomer.unregisterAccount();
+                            System.out.println("Database error: could not save the account. " + e.getMessage());
+                            continue;
+                        }
                         currentAccounts.add(newAccount);
                         System.out.println("Account created successfully!");
                         System.out.println("Account number: " + newAccount.accountNumber);
@@ -243,8 +250,14 @@ public class Main {
                             continue;
                         }
 
-                        if (depositAccount.deposit(depositAmount)) {
-                            System.out.println("Deposit successful. New balance: " + depositAccount.balance);
+                        try {
+                            if (ops.deposit(depositAccount, depositAmount)) {
+                                System.out.println("Deposit successful. New balance: " + depositAccount.balance);
+                            }
+                        } catch (InvalidAccountException e) {
+                            System.out.println("Deposit failed: " + e.getMessage());
+                        } catch (SQLException e) {
+                            System.out.println("Database error: the deposit was not saved. " + e.getMessage());
                         }
                         continue;
                     case 5:
@@ -313,11 +326,13 @@ public class Main {
                         }
 
                         try {
-                            if (withdrawAccount.withdraw(withdrawAmount)) {
+                            if (ops.withdraw(withdrawAccount, withdrawAmount)) {
                                 System.out.println("Withdrawal successful. New balance: " + withdrawAccount.balance);
                             }
-                        } catch (InsufficientBalanceException e) {
+                        } catch (InsufficientBalanceException | InvalidAccountException e) {
                             System.out.println("Withdrawal failed: " + e.getMessage());
+                        } catch (SQLException e) {
+                            System.out.println("Database error: the withdrawal was not saved. " + e.getMessage());
                         }
                         continue;
                     case 6:

@@ -1,7 +1,6 @@
 package com.banking.model;
-
-import com.banking.BankOperations;
 import com.banking.exception.InsufficientBalanceException;
+import com.banking.BankOperations;
 
 public abstract class Account implements BankOperations {
     public enum Type {
@@ -21,6 +20,14 @@ public abstract class Account implements BankOperations {
         this.customer = customer;
         this.accountType = accountType;
         this.balance = 0.0;
+        this.customer.registerAccount();
+    }
+
+    public Account(Customer customer, Type accountType, long accountNumber, double balance) {
+        this.accountNumber = accountNumber;
+        this.customer = customer;
+        this.accountType = accountType;
+        this.balance = balance;
         this.customer.registerAccount();
     }
 
