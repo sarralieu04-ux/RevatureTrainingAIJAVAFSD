@@ -29,6 +29,7 @@ public abstract class Account implements BankOperations {
         this.accountType = accountType;
         this.balance = balance;
         this.customer.registerAccount();
+        nextAccountNumber = Math.max(nextAccountNumber, accountNumber + 1);
     }
 
     public void viewDetails() {

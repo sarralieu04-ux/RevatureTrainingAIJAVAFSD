@@ -22,12 +22,13 @@ import com.banking.model.Account;
 import com.banking.model.CurrentAccount;
 import com.banking.model.Customer;
 import com.banking.model.SavingsAccount;
+import com.banking.model.Transaction;
 
 public class BankingOperations {
 
     private static final int MYSQL_DUPLICATE_ENTRY = 1062;
     private static final Pattern EMAIL_PATTERN =
-            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+            Pattern.compile("^[A-Za-z0-9._%+-]+@email.com"); //make email end it @email.com 
     private static final Pattern PHONE_FORMAT = Pattern.compile("^\\+?[0-9\\s().-]+$");
 
     public void addCustomer(Customer customer) throws InvalidAccountException, SQLException {
@@ -179,6 +180,99 @@ public class BankingOperations {
         return true;
     }
 
+    public boolean transfer(Account sourceAccount, Account destinationAccount, double amount)
+            throws InsufficientBalanceException, InvalidAccountException, SQLException {
+        if (sourceAccount == null || destinationAccount == null) {
+            throw new InvalidAccountException("Both source and destination accounts are required.");
+        }
+        if (sourceAccount.accountNumber == destinationAccount.accountNumber) {
+            throw new InvalidAccountException("Source and destination accounts must be different.");
+        }
+        if (!Double.isFinite(amount) || amount <= 0) {
+            System.out.println("Transfer amount must be greater than zero.");
+            return false;
+        }
+
+        double transferAmount = toMoney(amount).doubleValue();
+        if (transferAmount <= 0) {
+            System.out.println("Transfer amount must be at least one cent.");
+            return false;
+        }
+
+        double sourceBalanceBefore = sourceAccount.balance;
+        double destinationBalanceBefore = destinationAccount.balance;
+        String balanceSql = "SELECT account_number, balance FROM accounts "
+                + "WHERE account_number IN (?, ?) ORDER BY account_number FOR UPDATE";
+        String updateSql = "UPDATE accounts SET balance = ? WHERE account_number = ?";
+
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                Map<Long, BigDecimal> balances = new HashMap<>();
+                try (PreparedStatement ps = conn.prepareStatement(balanceSql)) {
+                    ps.setLong(1, sourceAccount.accountNumber);
+                    ps.setLong(2, destinationAccount.accountNumber);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            balances.put(rs.getLong("account_number"), rs.getBigDecimal("balance"));
+                        }
+                    }
+                }
+
+                BigDecimal sourceBalance = balances.get(sourceAccount.accountNumber);
+                BigDecimal destinationBalance = balances.get(destinationAccount.accountNumber);
+                if (sourceBalance == null || destinationBalance == null) {
+                    throw new InvalidAccountException("The source or destination account does not exist.");
+                }
+
+                sourceAccount.balance = sourceBalance.doubleValue();
+                destinationAccount.balance = destinationBalance.doubleValue();
+                if (!sourceAccount.withdraw(transferAmount)) {
+                    sourceAccount.balance = sourceBalanceBefore;
+                    destinationAccount.balance = destinationBalanceBefore;
+                    conn.rollback();
+                    return false;
+                }
+                if (!destinationAccount.deposit(transferAmount)) {
+                    sourceAccount.balance = sourceBalanceBefore;
+                    destinationAccount.balance = destinationBalanceBefore;
+                    conn.rollback();
+                    return false;
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+                    ps.setBigDecimal(1, toMoney(sourceAccount.balance));
+                    ps.setLong(2, sourceAccount.accountNumber);
+                    if (ps.executeUpdate() != 1) {
+                        throw new InvalidAccountException(
+                                "Source account " + sourceAccount.accountNumber + " does not exist.");
+                    }
+
+                    ps.setBigDecimal(1, toMoney(destinationAccount.balance));
+                    ps.setLong(2, destinationAccount.accountNumber);
+                    if (ps.executeUpdate() != 1) {
+                        throw new InvalidAccountException(
+                                "Destination account " + destinationAccount.accountNumber + " does not exist.");
+                    }
+                }
+
+                insertTransaction(conn, sourceAccount.accountNumber, sourceAccount.customer.fullName,
+                        sourceAccount.accountNumber, destinationAccount.accountNumber,
+                        "TRANSFER WITHDRAWAL", transferAmount, null);
+                insertTransaction(conn, destinationAccount.accountNumber, destinationAccount.customer.fullName,
+                        sourceAccount.accountNumber, destinationAccount.accountNumber,
+                        "TRANSFER DEPOSIT", transferAmount, null);
+                conn.commit();
+                return true;
+            } catch (SQLException | InsufficientBalanceException | InvalidAccountException e) {
+                sourceAccount.balance = sourceBalanceBefore;
+                destinationAccount.balance = destinationBalanceBefore;
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
     private void applyBalanceChange(Account account, double signedAmount, String type)
             throws InvalidAccountException, SQLException {
         String sql = "UPDATE accounts SET balance = balance + ? WHERE account_number = ?";
@@ -212,6 +306,56 @@ public class BankingOperations {
                 throw e;
             }
         }
+    }
+
+    public List<Transaction> getTransactionHistory(long accountNumber)
+            throws InvalidAccountException, SQLException {
+        String accountSql = "SELECT 1 FROM accounts WHERE account_number = ?";
+        String transactionSql = "SELECT transaction_id, account_number, transaction_type, amount, "
+                + "transaction_reference, transaction_date, customer_name, source_account_number, "
+                + "destination_account_number FROM transactions "
+                + "WHERE account_number = ? OR source_account_number = ? OR destination_account_number = ? "
+                + "ORDER BY transaction_date, transaction_id";
+        List<Transaction> transactions = new ArrayList<>();
+
+        try (Connection conn = DBConnection.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(accountSql)) {
+                ps.setLong(1, accountNumber);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new InvalidAccountException(
+                                "Account " + accountNumber + " does not exist.");
+                    }
+                }
+            }
+
+            try (PreparedStatement ps = conn.prepareStatement(transactionSql)) {
+                ps.setLong(1, accountNumber);
+                ps.setLong(2, accountNumber);
+                ps.setLong(3, accountNumber);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        long sourceNumber = rs.getLong("source_account_number");
+                        Long sourceAccountNumber = rs.wasNull() ? null : sourceNumber;
+                        long destinationNumber = rs.getLong("destination_account_number");
+                        Long destinationAccountNumber = rs.wasNull() ? null : destinationNumber;
+
+                        transactions.add(new Transaction(
+                                rs.getInt("transaction_id"),
+                                rs.getLong("account_number"),
+                                rs.getString("transaction_type"),
+                                rs.getBigDecimal("amount"),
+                                rs.getString("transaction_reference"),
+                                rs.getTimestamp("transaction_date"),
+                                rs.getString("customer_name"),
+                                sourceAccountNumber,
+                                destinationAccountNumber));
+                    }
+                }
+            }
+        }
+
+        return transactions;
     }
 
     private void insertTransaction(Connection conn, long accountNumber, String customerName,

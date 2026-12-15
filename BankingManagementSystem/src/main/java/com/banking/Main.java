@@ -7,6 +7,7 @@ import com.banking.model.Account;
 import com.banking.model.CurrentAccount;
 import com.banking.model.Customer;
 import com.banking.model.SavingsAccount;
+import com.banking.model.Transaction;
 import com.banking.exception.InvalidAccountException;
 import com.banking.exception.InsufficientBalanceException;
 
@@ -31,6 +32,7 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
         while (true) {
+            System.out.print("\n\n");;
             System.out.println("====================================");
             System.out.println("Welcome to the Banking Management System");
             System.out.println("====================================");
@@ -388,13 +390,131 @@ public class Main {
                         System.out.println("Account balance: " + balanceAccount.getAccountBalance());
                         continue;
                     case 7:
-                        // Code to transfer money
+                        System.out.println("====================================");
+                        System.out.println("Transfer Money Between Accounts!");
+                        System.out.println("====================================");
+                        System.out.println("Enter customer ID: ");
+
+                        Account withdrawTransferAccount = null;
+                        Account depositTransferAccount = null;
+                        int customernum = sc.nextInt();
+                        Customer transferCustomer = null;
+                        for (Customer cust : currentCustomers) {
+                            if (cust.customerID == customernum) {
+                                transferCustomer = cust;
+                                break;
+                            }
+                        }
+                        if (transferCustomer == null) {
+                            System.out.println("Customer not found.");
+                            continue;
+                        }
+                        String fname = transferCustomer.firstName;
+                        String lname = transferCustomer.surname;
+                        if (!transferCustomer.hasMultipleAccounts()) {
+                            System.out.println(fname + " " + lname + " does not have multiple accounts. Unable to transfer money.");
+                            continue;
+                        }
+                        sc.nextLine(); 
+
+                        System.out.println("This customer " + fname + " " + lname + " has multiple accounts:");
+                            for (Account acct : currentAccounts) {
+                                if (acct.customer.customerID == transferCustomer.customerID) {
+                                    System.out.println("Account number: " + acct.accountNumber
+                                            + " | Type: " + acct.accountType
+                                            + " | Balance: " + acct.balance);
+                                }
+                            }
+                            System.out.println("Enter the account number to withdraw from (SOURCE ACCOUNT): ");
+                            long withdrawAccountNumber = sc.nextLong();
+                            sc.nextLine();
+
+                            for (Account acct : currentAccounts) {
+                                if (acct.customer.customerID == transferCustomer.customerID
+                                        && acct.accountNumber == withdrawAccountNumber) {
+                                    withdrawTransferAccount = acct;
+                                    break;
+                                }
+                            }
+                            if (withdrawTransferAccount == null) {
+                                System.out.println("No matching account found for that customer.");
+                                continue;
+                            }
+
+                            System.out.println("Enter the account number to deposit to (DESTINATION ACCOUNT): ");
+                            long depositAccountNumber = sc.nextLong();
+                            sc.nextLine();
+
+                            for (Account acct : currentAccounts) {
+                                if (acct.customer.customerID == transferCustomer.customerID
+                                        && acct.accountNumber == depositAccountNumber) {
+                                    depositTransferAccount = acct;
+                                    break;
+                                }
+                            }
+                            if (depositTransferAccount == null) {
+                                System.out.println("No matching account found for that customer.");
+                                continue;
+                            }
+
+                            System.out.println("Accounts Verified. Choose Withdrawal Amount from Account " + withdrawTransferAccount.accountNumber + " to Account " + depositTransferAccount.accountNumber + ": ");
+                            double withdrawalAmount = sc.nextDouble();
+                            sc.nextLine();
+
+                            try {
+                                if (ops.transfer(withdrawTransferAccount, depositTransferAccount, withdrawalAmount)) {
+                                    System.out.println("Transfer successful.");
+                                    System.out.println("Source account balance: " + withdrawTransferAccount.balance);
+                                    System.out.println("Destination account balance: " + depositTransferAccount.balance);
+                                }
+                            } catch (InsufficientBalanceException | InvalidAccountException e) {
+                                System.out.println("Transfer failed: " + e.getMessage());
+                            } catch (SQLException e) {
+                                System.out.println("Database error: the transfer was not saved. " + e.getMessage());
+                            }
+                    
                         continue;
                     case 8:
-                        // Code to view transaction history
+                        System.out.println("====================================");
+                        System.out.println("View Account Transaction History!");
+                        System.out.println("====================================");
+                        System.out.println("Enter account number to view transaction history: ");
+                        long historyAccountNumber = sc.nextLong();
+                        sc.nextLine();
+
+                        try {
+                            List<Transaction> transactions = ops.getTransactionHistory(historyAccountNumber);
+                            if (transactions.isEmpty()) {
+                                System.out.println("No transactions found for account. "
+                                        + historyAccountNumber + ".");
+                            } else {
+                                System.out.println("Transaction history for account "
+                                        + historyAccountNumber + ":");
+                                for (Transaction transaction : transactions) {
+                                    System.out.println("Transaction ID: " + transaction.transactionId
+                                            + " | Account: " + transaction.accountNumber
+                                            + " | Type: " + transaction.transactionType
+                                            + " | Amount: $" + transaction.amount
+                                            + " | Customer: " + transaction.customerName
+                                            + " | Source: " + (transaction.sourceAccountNumber == null
+                                                    ? "N/A" : transaction.sourceAccountNumber.toString())
+                                            + " | Destination: "
+                                            + (transaction.destinationAccountNumber == null
+                                                    ? "N/A" : transaction.destinationAccountNumber.toString())
+                                            + " | Reference: " + transaction.transactionReference
+                                            + " | Date: " + transaction.transactionDate);
+                                }
+                            }
+                        } catch (InvalidAccountException e) {
+                            System.out.println("Transaction history lookup failed: " + e.getMessage());
+                        } catch (SQLException e) {
+                            System.out.println("Database error: could not load transaction history. "
+                                    + e.getMessage());
+                        }
                         continue;
                     case 9:
                         System.out.println("Exiting the system. Thank you!");
+                        sc.close();
                         return;
                 }
             //break;

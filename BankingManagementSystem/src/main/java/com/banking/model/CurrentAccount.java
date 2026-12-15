@@ -11,11 +11,11 @@ public class CurrentAccount extends Account {
 
     @Override
     protected double getMinimumBalance() {
-        return -500.0;
+        return -25.0; // $25 minimum overdraft 
     }
 
     @Override
     protected String getAccountFeature() {
-        return "Current account - overdraft limit of 500.0";
+        return "Current account - overdraft limit of 25.0";
     }
 }
