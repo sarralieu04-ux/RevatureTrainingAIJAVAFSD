@@ -17,7 +17,7 @@ class SavingsAccountTest {
 
     @BeforeEach
     void setUp() {
-        Customer customer = new Customer("Ada", "@112", "ada@example.com", "5551234567");
+        Customer customer = new Customer("Ada", "Lovelace", "adalovelace@email.com", "555-123-4567");
         customer.customerID = 1000;
         account = new SavingsAccount(customer, 1_000_000_001L, 500.00);
     }

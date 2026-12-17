@@ -9,3 +9,57 @@
 2026-12-16 15:50:26 [INFO] Customer loaded: ID 1009 - Nelly Name
 2026-12-16 15:50:26 [INFO] Customer loaded: ID 1010 - Alison Wang
 2026-12-16 15:50:26 [INFO] Customer loaded: ID 1011 - Bob Grey
+2026-12-17 10:39:42 [INFO] Loaded 10 customers and 5 accounts from the database.
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1000 - Alice Win
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1001 - Alieu Johnson
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1002 - Nancy Johnson
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1003 - William Green
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1005 - Henry Bell
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1007 - Harold White
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1008 - Hank Brown
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1009 - Nelly Name
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1010 - Alison Wang
+2026-12-17 10:39:42 [INFO] Customer loaded: ID 1011 - Bob Grey
+2026-12-17 10:40:36 [INFO] New customer created: Nevil Hart (ID: 1012)
+2026-12-17 10:41:19 [INFO] New customer created: Archie Perry (ID: 1013)
+2026-12-17 10:43:03 [INFO] Loaded 12 customers and 5 accounts from the database.
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1000 - Alice Win
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1001 - Alieu Johnson
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1002 - Nancy Johnson
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1003 - William Green
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1005 - Henry Bell
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1007 - Harold White
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1008 - Hank Brown
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1009 - Nelly Name
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1010 - Alison Wang
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1011 - Bob Grey
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1012 - Nevil Hart
+2026-12-17 10:43:03 [INFO] Customer loaded: ID 1013 - Archie Perry
+2026-12-17 15:03:30 [INFO] Loaded 12 customers and 7 accounts from the database.
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1000 - Alice Win
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1001 - Alieu Johnson
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1002 - Nancy Johnson
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1003 - William Green
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1005 - Henry Bell
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1007 - Harold White
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1008 - Hank Brown
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1009 - Nelly Name
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1010 - Alison Wang
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1011 - Bob Grey
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1012 - Nevil Hart
+2026-12-17 15:03:30 [INFO] Customer loaded: ID 1013 - Archie Perry
+2026-12-17 15:06:51 [INFO] New customer created: John Clark (ID: 1014)
+2026-12-17 15:13:12 [INFO] Loaded 13 customers and 7 accounts from the database.
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1000 - Alice Win
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1001 - Alieu Johnson
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1002 - Nancy Johnson
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1003 - William Green
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1005 - Henry Bell
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1007 - Harold White
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1008 - Hank Brown
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1009 - Nelly Name
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1010 - Alison Wang
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1011 - Bob Grey
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1012 - Nevil Hart
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1013 - Archie Perry
+2026-12-17 15:13:12 [INFO] Customer loaded: ID 1014 - John Clark

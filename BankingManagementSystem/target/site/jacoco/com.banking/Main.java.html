@@ -1,0 +1,555 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Main.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BankingManagementSystem</a> &gt; <a href="index.source.html" class="el_package">com.banking</a> &gt; <span class="el_source">Main.java</span></div><h1>Main.java</h1><pre class="source lang-java linenums">package com.banking; //package
+
+import java.util.List; //importing list for arraylist of customers and accounts
+import java.util.Scanner; //importing scanner for console input
+
+import com.banking.model.Account;
+import com.banking.model.CurrentAccount;
+import com.banking.model.Customer; //importing other important classes from the program
+import com.banking.model.SavingsAccount;
+import com.banking.model.Transaction;
+import com.banking.exception.InvalidAccountException;
+import com.banking.exception.InsufficientBalanceException;
+
+import java.io.IOException;
+import java.util.logging.FileHandler; //log imports
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
+
+
+import java.sql.SQLException; //SQL exception and banking operations interface import
+import com.banking.operations.BankingOperations;
+
+
+<span class="nc" id="L24">public class Main {</span>
+    public static void main(String[] args) {
+
+        // Logging setup: writes to banking_log.txt in the project root
+<span class="nc" id="L28">        System.setProperty(&quot;java.util.logging.SimpleFormatter.format&quot;, &quot;%1$tF %1$tT [%4$s] %5$s%n&quot;);</span>
+<span class="nc" id="L29">        Logger logger = Logger.getLogger(&quot;com.banking&quot;);</span>
+<span class="nc" id="L30">        logger.setUseParentHandlers(false); // keep log lines out of the console menu</span>
+        try {
+<span class="nc" id="L32">            FileHandler fileHandler = new FileHandler(&quot;banking_log.txt&quot;, true); // true = keep old entries/keep data persistent</span>
+<span class="nc" id="L33">            fileHandler.setFormatter(new SimpleFormatter());</span>
+<span class="nc" id="L34">            logger.addHandler(fileHandler);</span>
+<span class="nc" id="L35">        } catch (IOException e) {  //simple IO catching</span>
+<span class="nc" id="L36">            System.out.println(&quot;Could not open the log file: &quot; + e.getMessage());</span>
+        }
+
+<span class="nc" id="L39">        BankingOperations ops = new BankingOperations();</span>
+        List&lt;Customer&gt; currentCustomers;
+        List&lt;Account&gt; currentAccounts;
+        try {
+<span class="nc" id="L43">            currentCustomers = ops.loadCustomers(); //load customers from the database  </span>
+<span class="nc" id="L44">            currentAccounts = ops.loadAccounts(currentCustomers); //load accounts from the database</span>
+<span class="nc" id="L45">            System.out.println(&quot;Loaded &quot; + currentCustomers.size() + &quot; customers and &quot; + currentAccounts.size() + &quot; accounts from the database.&quot;);</span>
+            
+<span class="nc" id="L47">            logger.info(&quot;Loaded &quot; + currentCustomers.size() + &quot; customers and &quot;+ currentAccounts.size() + &quot; accounts from the database.&quot;);</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            for (Customer loadedCustomer : currentCustomers) {</span>
+<span class="nc" id="L49">                logger.info(&quot;Customer loaded: ID &quot; + loadedCustomer.customerID + &quot; - &quot; + loadedCustomer.fullName);</span>
+            }
+
+<span class="nc" id="L52">        } catch (SQLException e) {</span>
+<span class="nc" id="L53">            System.out.println(&quot;Database import failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L54">            logger.severe(&quot;Database import failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L55">            return; //both log and print out if the import fails</span>
+            //because its severse the program will end if the database fails
+        }
+
+
+
+<span class="nc" id="L61">        Scanner sc = new Scanner(System.in);</span>
+<span class="nc" id="L62">        while (true) { //main menu loop</span>
+<span class="nc" id="L63">            System.out.print(&quot;\n\n&quot;);;</span>
+<span class="nc" id="L64">            System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L65">            System.out.println(&quot;Welcome to the Banking Management System&quot;);</span>
+<span class="nc" id="L66">            System.out.println(&quot;====================================&quot;);</span>
+
+<span class="nc" id="L68">            System.out.println(&quot;1. Create Customer\r\n&quot; + //</span>
+                            &quot;2. Create Bank Account\r\n&quot; + //
+                            &quot;3. View Customer Details\r\n&quot; + //
+                            &quot;4. Deposit Money\r\n&quot; + //
+                            &quot;5. Withdraw Money\r\n&quot; + //
+                            &quot;6. Check Account Balance\r\n&quot; + //
+                            &quot;7. Transfer Money\r\n&quot; + //
+                            &quot;8. View Transaction History\r\n&quot; + 
+                            &quot;9. Exit\r\n&quot; + //
+                            &quot; YOUR RESPONSE(1-9):\r\n &quot; +
+                            &quot;&quot;);
+<span class="nc" id="L79">            int choice = sc.nextInt();</span>
+<span class="nc" id="L80">            sc.nextLine(); //get the user input</span>
+<span class="nc bnc" id="L81" title="All 4 branches missed.">            if (choice &gt; 9 || choice &lt; 1) { //make sure input in range</span>
+<span class="nc" id="L82">                System.out.println(&quot;Invalid choice. Please select a valid option (1-9). Try again&quot;);</span>
+<span class="nc" id="L83">            } else {</span>
+<span class="nc bnc" id="L84" title="All 10 branches missed.">                switch (choice) {</span>
+                    case 1:
+<span class="nc" id="L86">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L87">                        System.out.println(&quot;Creating new customer!&quot;);</span>
+<span class="nc" id="L88">                        System.out.println(&quot;====================================&quot;);</span>
+
+
+<span class="nc" id="L91">                        System.out.println(&quot;Enter new customer first name:  &quot;);</span>
+<span class="nc" id="L92">                        String firstName = sc.nextLine();</span>
+                        
+<span class="nc" id="L94">                        System.out.println(&quot;Enter new customer Surname:  &quot;);</span>
+<span class="nc" id="L95">                        String surname = sc.nextLine();</span>
+                        
+<span class="nc" id="L97">                        System.out.println(&quot;Enter new customer Email (MUST END WITH '.email.com')&quot;);</span>
+<span class="nc" id="L98">                        String email = sc.nextLine();</span>
+                        
+<span class="nc" id="L100">                        System.out.println(&quot;Enter new customer Phone Number:  &quot;);</span>
+<span class="nc" id="L101">                        String phoneNumber = sc.nextLine(); //initaite the new customer details and get the input from the user</span>
+                        
+                        
+<span class="nc" id="L104">                        System.out.println(&quot;Confirm creating new customer &quot; + firstName + &quot; &quot; + surname + &quot; with email: &quot; + email + &quot; and phone number: &quot; + phoneNumber + &quot;? (Y/N)&quot;);</span>
+<span class="nc" id="L105">                        String confirm = sc.nextLine();</span>
+
+<span class="nc bnc" id="L107" title="All 2 branches missed.">                        if (confirm.equalsIgnoreCase(&quot;Y&quot;)) {</span>
+                            try { //if customer confirms the creation, try to create a new customer
+<span class="nc" id="L109">                                Customer newCustomer = new Customer(firstName, surname, email, phoneNumber);</span>
+<span class="nc" id="L110">                                ops.addCustomer(newCustomer); //send the new customer to the add customer function in the banking operations class to add it to the database</span>
+<span class="nc" id="L111">                                currentCustomers.add(newCustomer);</span>
+<span class="nc" id="L112">                                logger.info(&quot;New customer created: &quot; + newCustomer.fullName + &quot; (ID: &quot; + newCustomer.customerID + &quot;)&quot;);</span>
+<span class="nc" id="L113">                                System.out.println(&quot;Customer created successfully! Customer ID: &quot; + newCustomer.customerID); //print out the new customer ID and log it</span>
+                                //log new customer !
+<span class="nc" id="L115">                            } catch (InvalidAccountException e) { //catch an exception and print it out</span>
+<span class="nc" id="L116">                                System.out.println(&quot;Could not create customer: &quot; + e.getMessage());</span>
+<span class="nc" id="L117">                            } catch (SQLException e) {</span>
+<span class="nc" id="L118">                                System.out.println(&quot;Database error: could not save the customer. &quot; + e.getMessage());</span>
+<span class="nc" id="L119">                                logger.severe(&quot;Database error: could not save the customer. &quot; + e.getMessage()); //log and end program on sql exception</span>
+                            }
+<span class="nc" id="L121">                            continue;</span>
+                        }
+
+<span class="nc" id="L124">                        System.out.println(&quot;Customer creation cancelled.&quot;);</span>
+<span class="nc" id="L125">                        continue; //if not `Y` then cancel the creation of the customer and go back to the main menu</span>
+                    case 2:
+                        // Code to create bank account
+<span class="nc" id="L128">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L129">                        System.out.println(&quot;Creating new bank account!&quot;);</span>
+<span class="nc" id="L130">                        System.out.println(&quot;====================================&quot;); </span>
+                        
+<span class="nc" id="L132">                        System.out.println(&quot;Enter your customer ID:  &quot;); //verify the customer ID to make sure the customer exists before creating an account</span>
+<span class="nc" id="L133">                        int customerIDInput = sc.nextInt();</span>
+<span class="nc" id="L134">                        sc.nextLine();</span>
+<span class="nc" id="L135">                        Customer accountCustomer = null;</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">                        for (Customer cust : currentCustomers) {</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">                            if (cust.customerID == customerIDInput) { //iterate through the current customers and check if the customer ID exists, if it does then assign it to the accountCustomer variable</span>
+<span class="nc" id="L138">                                accountCustomer = cust;</span>
+<span class="nc" id="L139">                                break;</span>
+                            }
+                        }
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                        if (accountCustomer == null) {</span>
+<span class="nc" id="L143">                            System.out.println(&quot;Customer not found. Please try again.&quot;); //if customer account is null then print not found and exit this menu option</span>
+<span class="nc" id="L144">                            continue;</span>
+                        }
+
+<span class="nc" id="L147">                        System.out.println(&quot;Customer found. Hello &quot; + accountCustomer.fullName);</span>
+<span class="nc" id="L148">                        System.out.println(&quot;Select account type to create:&quot;);</span>
+<span class="nc" id="L149">                        System.out.println(&quot;1. Savings&quot;);</span>
+<span class="nc" id="L150">                        System.out.println(&quot;2. Current&quot;);</span>
+<span class="nc" id="L151">                        int accountTypeChoice = sc.nextInt();</span>
+<span class="nc" id="L152">                        sc.nextLine(); //get whihc account type we want to create</span>
+
+                        Account newAccount;
+<span class="nc bnc" id="L155" title="All 2 branches missed.">                        if (accountTypeChoice == 1) {</span>
+<span class="nc" id="L156">                            System.out.println(&quot;Enter the opening deposit (minimum $&quot; + SavingsAccount.MINIMUM_BALANCE + &quot;): &quot;);</span>
+<span class="nc" id="L157">                            double openingDeposit = sc.nextDouble(); //if savings ensure the opening deposit is above the minimum balance, if not then throw an exception and exit this menu option</span>
+<span class="nc" id="L158">                            sc.nextLine();</span>
+                            try {
+<span class="nc" id="L160">                                SavingsAccount.validateOpeningDeposit(openingDeposit);</span>
+<span class="nc" id="L161">                            } catch (InsufficientBalanceException e) {</span>
+<span class="nc" id="L162">                                System.out.println(&quot;Could not create account: &quot; + e.getMessage());</span>
+<span class="nc" id="L163">                                continue; //catch an insufficient balance exception and print out the message and exit this menu option</span>
+                            }
+<span class="nc" id="L165">                            newAccount = new SavingsAccount(accountCustomer);</span>
+<span class="nc" id="L166">                            newAccount.deposit(openingDeposit);</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">                        } else if (accountTypeChoice == 2) {</span>
+<span class="nc" id="L168">                            newAccount = new CurrentAccount(accountCustomer); //current accounts can just start with $0 so withdrawl or balance validation needed</span>
+<span class="nc" id="L169">                        } else {</span>
+<span class="nc" id="L170">                            System.out.println(&quot;Invalid account type. Exiting account creation.&quot;);</span>
+<span class="nc" id="L171">                            continue;</span>
+                        }
+
+                        try {
+<span class="nc" id="L175">                            ops.addAccount(newAccount); //add the new account and catch sql exceptions </span>
+<span class="nc" id="L176">                        } catch (SQLException e) {</span>
+<span class="nc" id="L177">                            accountCustomer.unregisterAccount();</span>
+<span class="nc" id="L178">                            System.out.println(&quot;Database error: could not save the account. &quot; + e.getMessage());</span>
+<span class="nc" id="L179">                            logger.severe(&quot;Database error: could not save the account. &quot; + e.getMessage());</span>
+<span class="nc" id="L180">                            continue;</span>
+                        }
+<span class="nc" id="L182">                        currentAccounts.add(newAccount);</span>
+<span class="nc" id="L183">                        System.out.println(&quot;Account created successfully!&quot;);</span>
+<span class="nc" id="L184">                        System.out.println(&quot;Account number: &quot; + newAccount.accountNumber);</span>
+<span class="nc" id="L185">                        System.out.println(&quot;Account type: &quot; + newAccount.accountType); // print out account info!</span>
+<span class="nc" id="L186">                        System.out.println(&quot;Initial balance: &quot; + newAccount.balance);</span>
+<span class="nc" id="L187">                        continue; //exit this menu option.</span>
+                    case 3:
+<span class="nc" id="L189">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L190">                        System.out.println(&quot;View customer details!&quot;);</span>
+<span class="nc" id="L191">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L192">                        System.out.println(&quot;Enter customer ID: &quot;);</span>
+<span class="nc" id="L193">                        int detailsCustomerID = sc.nextInt();</span>
+<span class="nc" id="L194">                        sc.nextLine(); </span>
+
+<span class="nc" id="L196">                        boolean accountFound = false;</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">                        for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">                            if (acct.customer.customerID == detailsCustomerID) {</span>
+<span class="nc" id="L199">                                acct.viewDetails();</span>
+<span class="nc" id="L200">                                accountFound = true; //again iterate through the  the accounts </span>
+                            }
+                        }
+
+<span class="nc bnc" id="L204" title="All 2 branches missed.">                        if (!accountFound) {</span>
+<span class="nc" id="L205">                            Customer detailsCustomer = null;</span>
+<span class="nc bnc" id="L206" title="All 2 branches missed.">                            for (Customer cust : currentCustomers) {</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                                if (cust.customerID == detailsCustomerID) {</span>
+<span class="nc" id="L208">                                    detailsCustomer = cust;</span>
+<span class="nc" id="L209">                                    break; //would turn this into a method if had more time, but this is just a simple console banking application so its fine for now</span>
+                                }
+                            }
+
+<span class="nc bnc" id="L213" title="All 2 branches missed.">                            if (detailsCustomer != null) {</span>
+<span class="nc" id="L214">                                detailsCustomer.toString(); //print out the customer details if the customer exists but has no accounts</span>
+<span class="nc" id="L215">                                System.out.println();</span>
+<span class="nc" id="L216">                            } else {</span>
+<span class="nc" id="L217">                                System.out.println(&quot;Customer not found.&quot;);</span>
+                            }
+                        }
+<span class="nc" id="L220">                        continue;</span>
+                    case 4:
+<span class="nc" id="L222">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L223">                        System.out.println(&quot;Deposit money!&quot;);</span>
+<span class="nc" id="L224">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L225">                        System.out.println(&quot;Enter customer ID: &quot;);</span>
+<span class="nc" id="L226">                        int depositCustomerID = sc.nextInt();</span>
+<span class="nc" id="L227">                        sc.nextLine();</span>
+
+<span class="nc" id="L229">                        Customer depositCustomer = null;</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">                        for (Customer cust : currentCustomers) {</span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">                            if (cust.customerID == depositCustomerID) {</span>
+<span class="nc" id="L232">                                depositCustomer = cust;</span>
+<span class="nc" id="L233">                                break;</span>
+                            }
+                        }
+<span class="nc bnc" id="L236" title="All 2 branches missed.">                        if (depositCustomer == null) {</span>
+<span class="nc" id="L237">                            System.out.println(&quot;Customer not found.&quot;); //iterate through list to find customer and make sure not null</span>
+<span class="nc" id="L238">                            continue;</span>
+                        }
+
+<span class="nc" id="L241">                        Account depositAccount = null;</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">                        if (depositCustomer.hasMultipleAccounts()) { //find the deposit account if customer has multiple accounts</span>
+<span class="nc" id="L243">                            System.out.println(&quot;This customer has multiple accounts:&quot;);</span>
+<span class="nc bnc" id="L244" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">                                if (acct.customer.customerID == depositCustomerID) {</span>
+<span class="nc" id="L246">                                    System.out.println(&quot;Account number: &quot; + acct.accountNumber</span>
+<span class="nc" id="L247">                                            + &quot; | Type: &quot; + acct.accountType</span>
+<span class="nc" id="L248">                                            + &quot; | Balance: &quot; + acct.balance);</span>
+                                }
+                            }
+<span class="nc" id="L251">                            System.out.println(&quot;Enter the account number to deposit into: &quot;);</span>
+<span class="nc" id="L252">                            long depositAccountNumber = sc.nextLong();</span>
+<span class="nc" id="L253">                            sc.nextLine();</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L255" title="All 2 branches missed.">                                if (acct.customer.customerID == depositCustomerID</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">                                        &amp;&amp; acct.accountNumber == depositAccountNumber) {</span>
+<span class="nc" id="L257">                                    depositAccount = acct;</span>
+<span class="nc" id="L258">                                    break;</span>
+                                }
+                            }
+<span class="nc" id="L261">                        } else { //if customer has only one account then just find that account and assign it to the depositAccount variable</span>
+<span class="nc bnc" id="L262" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L263" title="All 2 branches missed.">                                if (acct.customer.customerID == depositCustomerID) {</span>
+<span class="nc" id="L264">                                    depositAccount = acct;</span>
+<span class="nc" id="L265">                                    break;</span>
+                                }
+                            }
+                        }
+
+<span class="nc bnc" id="L270" title="All 2 branches missed.">                        if (depositAccount == null) {</span>
+<span class="nc" id="L271">                            System.out.println(&quot;No matching account found for that customer. Exiting this menu option.&quot;);</span>
+<span class="nc" id="L272">                            continue;</span>
+                        } //leave this menu option if no matching account is found for the customer
+
+<span class="nc" id="L275">                        System.out.println(&quot;Deposit amount: &quot;);</span>
+<span class="nc" id="L276">                        double depositAmount = sc.nextDouble();</span>
+<span class="nc" id="L277">                        sc.nextLine();</span>
+<span class="nc" id="L278">                        System.out.println(&quot;Confirm deposit of &quot; + depositAmount + &quot; to account &quot; + depositAccount.accountNumber + &quot;? (Y/N)&quot;);</span>
+<span class="nc" id="L279">                        String depositConfirmation = sc.nextLine(); //ask for confirmation of the deposit</span>
+<span class="nc bnc" id="L280" title="All 2 branches missed.">                        if (!depositConfirmation.equalsIgnoreCase(&quot;Y&quot;)) {</span>
+<span class="nc" id="L281">                            System.out.println(&quot;Deposit cancelled.Exiting this menu option.&quot;);</span>
+<span class="nc" id="L282">                            continue;</span>
+                        }
+                        // if confirmed then try to deposit the money and catch any exceptions that may occur
+                        try {
+<span class="nc bnc" id="L286" title="All 2 branches missed.">                            if (ops.deposit(depositAccount, depositAmount)) {</span>
+<span class="nc" id="L287">                                System.out.println(&quot;Deposit successful. New balance: &quot; + depositAccount.balance);</span>
+                            }
+<span class="nc" id="L289">                        } catch (InvalidAccountException e) {</span>
+<span class="nc" id="L290">                            System.out.println(&quot;Deposit failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L291">                        } catch (SQLException e) { //different messages for different exceptions to make it easier to debug if something goes wrong</span>
+<span class="nc" id="L292">                            System.out.println(&quot;Database error: the deposit was not saved. &quot; + e.getMessage());</span>
+                        }
+<span class="nc" id="L294">                        continue;</span>
+                    case 5:
+<span class="nc" id="L296">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L297">                        System.out.println(&quot;Withdraw money!&quot;);</span>
+<span class="nc" id="L298">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L299">                        System.out.println(&quot;Enter customer ID: &quot;);</span>
+<span class="nc" id="L300">                        int withdrawCustomerID = sc.nextInt();</span>
+<span class="nc" id="L301">                        sc.nextLine();</span>
+
+<span class="nc" id="L303">                        Customer withdrawCustomer = null;</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">                        for (Customer cust : currentCustomers) {</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">                            if (cust.customerID == withdrawCustomerID) {</span>
+<span class="nc" id="L306">                                withdrawCustomer = cust;</span>
+<span class="nc" id="L307">                                break;</span>
+                            }
+                        }
+<span class="nc bnc" id="L310" title="All 2 branches missed.">                        if (withdrawCustomer == null) {</span>
+<span class="nc" id="L311">                            System.out.println(&quot;Customer not found.&quot;);</span>
+<span class="nc" id="L312">                            continue;</span>
+                        }
+                        //verify customer and find account 
+<span class="nc" id="L315">                        Account withdrawAccount = null;</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">                        if (withdrawCustomer.hasMultipleAccounts()) {</span>
+<span class="nc" id="L317">                            System.out.println(&quot;This customer has multiple accounts:&quot;);</span>
+<span class="nc bnc" id="L318" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L319" title="All 2 branches missed.">                                if (acct.customer.customerID == withdrawCustomerID) {</span>
+<span class="nc" id="L320">                                    System.out.println(&quot;Account number: &quot; + acct.accountNumber</span>
+<span class="nc" id="L321">                                            + &quot; | Type: &quot; + acct.accountType</span>
+<span class="nc" id="L322">                                            + &quot; | Balance: &quot; + acct.balance);</span>
+                                }
+                            }
+<span class="nc" id="L325">                            System.out.println(&quot;Enter the account number to withdraw from: &quot;);</span>
+<span class="nc" id="L326">                            long withdrawAccountNumber = sc.nextLong();</span>
+<span class="nc" id="L327">                            sc.nextLine();</span>
+<span class="nc bnc" id="L328" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L329" title="All 2 branches missed.">                                if (acct.customer.customerID == withdrawCustomerID</span>
+<span class="nc bnc" id="L330" title="All 2 branches missed.">                                        &amp;&amp; acct.accountNumber == withdrawAccountNumber) {</span>
+<span class="nc" id="L331">                                    withdrawAccount = acct;</span>
+<span class="nc" id="L332">                                    break;</span>
+                                }
+                            }
+<span class="nc" id="L335">                        } else { //again see if the customer has multiple accounts, if not then just find the account and assign it to the withdrawAccount variable</span>
+<span class="nc bnc" id="L336" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L337" title="All 2 branches missed.">                                if (acct.customer.customerID == withdrawCustomerID) {</span>
+<span class="nc" id="L338">                                    withdrawAccount = acct;</span>
+<span class="nc" id="L339">                                    break;</span>
+                                }
+                            }
+                        }
+
+<span class="nc bnc" id="L344" title="All 2 branches missed.">                        if (withdrawAccount == null) {</span>
+<span class="nc" id="L345">                            System.out.println(&quot;No matching account found for that customer. Exiting this menu option.&quot;);</span>
+<span class="nc" id="L346">                            continue;</span>
+                        }
+
+<span class="nc" id="L349">                        System.out.println(&quot;Withdrawal amount: &quot;);</span>
+<span class="nc" id="L350">                        double withdrawAmount = sc.nextDouble();</span>
+<span class="nc" id="L351">                        sc.nextLine();</span>
+<span class="nc" id="L352">                        System.out.println(&quot;Confirm withdrawal of &quot; + withdrawAmount + &quot; from account &quot;</span>
+<span class="nc" id="L353">                                + withdrawAccount.accountNumber + &quot;? (Y/N)&quot;);</span>
+<span class="nc" id="L354">                        String withdrawConfirmation = sc.nextLine();</span>
+<span class="nc bnc" id="L355" title="All 2 branches missed.">                        if (!withdrawConfirmation.equalsIgnoreCase(&quot;Y&quot;)) {</span>
+<span class="nc" id="L356">                            System.out.println(&quot;Withdrawal cancelled. Exiting this menu option.&quot;);</span>
+<span class="nc" id="L357">                            continue;</span>
+                        }
+
+                        try {
+<span class="nc bnc" id="L361" title="All 2 branches missed.">                            if (ops.withdraw(withdrawAccount, withdrawAmount)) {</span>
+<span class="nc" id="L362">                                System.out.println(&quot;Withdrawal successful. New balance: &quot; + withdrawAccount.balance);</span>
+                            }
+<span class="nc" id="L364">                        } catch (InsufficientBalanceException | InvalidAccountException e) {</span>
+<span class="nc" id="L365">                            System.out.println(&quot;Withdrawal failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L366">                        } catch (SQLException e) {</span>
+<span class="nc" id="L367">                            System.out.println(&quot;Database error: the withdrawal was not saved. &quot; + e.getMessage());</span>
+                        }
+<span class="nc" id="L369">                        continue;</span>
+                    case 6:
+<span class="nc" id="L371">                        System.out.println(&quot;Enter customer ID: &quot;);</span>
+<span class="nc" id="L372">                        int balanceCustomerID = sc.nextInt();</span>
+<span class="nc" id="L373">                        sc.nextLine();</span>
+
+<span class="nc" id="L375">                        Customer balanceCustomer = null;</span>
+<span class="nc bnc" id="L376" title="All 2 branches missed.">                        for (Customer cust : currentCustomers) {</span>
+<span class="nc bnc" id="L377" title="All 2 branches missed.">                            if (cust.customerID == balanceCustomerID) {</span>
+<span class="nc" id="L378">                                balanceCustomer = cust;</span>
+<span class="nc" id="L379">                                break;</span>
+                            }
+                        }
+<span class="nc bnc" id="L382" title="All 2 branches missed.">                        if (balanceCustomer == null) {</span>
+<span class="nc" id="L383">                            System.out.println(&quot;Customer not found.&quot;);</span>
+<span class="nc" id="L384">                            continue;</span>
+                        }
+
+<span class="nc" id="L387">                        Account balanceAccount = null;</span>
+<span class="nc bnc" id="L388" title="All 2 branches missed.">                        if (balanceCustomer.hasMultipleAccounts()) {</span>
+<span class="nc" id="L389">                            System.out.println(&quot;This customer has multiple accounts:&quot;);</span>
+<span class="nc bnc" id="L390" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L391" title="All 2 branches missed.">                                if (acct.customer.customerID == balanceCustomerID) {</span>
+<span class="nc" id="L392">                                    System.out.println(&quot;Account number: &quot; + acct.accountNumber</span>
+<span class="nc" id="L393">                                            + &quot; | Type: &quot; + acct.accountType);</span>
+                                }
+                            }
+<span class="nc" id="L396">                            System.out.println(&quot;Enter the account number: &quot;);</span>
+<span class="nc" id="L397">                            long balanceAccountNumber = sc.nextLong();</span>
+<span class="nc" id="L398">                            sc.nextLine();</span>
+<span class="nc bnc" id="L399" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L400" title="All 2 branches missed.">                                if (acct.customer.customerID == balanceCustomerID</span>
+<span class="nc bnc" id="L401" title="All 2 branches missed.">                                        &amp;&amp; acct.accountNumber == balanceAccountNumber) {</span>
+<span class="nc" id="L402">                                    balanceAccount = acct;</span>
+<span class="nc" id="L403">                                    break;</span>
+                                }
+                            }
+<span class="nc" id="L406">                        } else {</span>
+<span class="nc bnc" id="L407" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L408" title="All 2 branches missed.">                                if (acct.customer.customerID == balanceCustomerID) {</span>
+<span class="nc" id="L409">                                    balanceAccount = acct;</span>
+<span class="nc" id="L410">                                    break;</span>
+                                }
+                            }
+                        }
+
+<span class="nc bnc" id="L415" title="All 2 branches missed.">                        if (balanceAccount == null) {</span>
+<span class="nc" id="L416">                            System.out.println(&quot;No matching account found for that customer.&quot;);</span>
+<span class="nc" id="L417">                            continue;</span>
+                        }
+
+<span class="nc" id="L420">                        System.out.println(&quot;Account balance: &quot; + balanceAccount.getAccountBalance());</span>
+<span class="nc" id="L421">                        continue;</span>
+                    case 7:
+<span class="nc" id="L423">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L424">                        System.out.println(&quot;Transfer Money Between Accounts!&quot;);</span>
+<span class="nc" id="L425">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L426">                        System.out.println(&quot;Enter customer ID: &quot;);</span>
+
+<span class="nc" id="L428">                        Account withdrawTransferAccount = null;</span>
+<span class="nc" id="L429">                        Account depositTransferAccount = null;</span>
+<span class="nc" id="L430">                        int customernum = sc.nextInt();</span>
+<span class="nc" id="L431">                        Customer transferCustomer = null;</span>
+<span class="nc bnc" id="L432" title="All 2 branches missed.">                        for (Customer cust : currentCustomers) {</span>
+<span class="nc bnc" id="L433" title="All 2 branches missed.">                            if (cust.customerID == customernum) {</span>
+<span class="nc" id="L434">                                transferCustomer = cust;</span>
+<span class="nc" id="L435">                                break;</span>
+                            }
+                        }
+<span class="nc bnc" id="L438" title="All 2 branches missed.">                        if (transferCustomer == null) {</span>
+<span class="nc" id="L439">                            System.out.println(&quot;Customer not found.&quot;);</span>
+<span class="nc" id="L440">                            continue;</span>
+                        }
+<span class="nc" id="L442">                        String fname = transferCustomer.firstName;</span>
+<span class="nc" id="L443">                        String lname = transferCustomer.surname;</span>
+<span class="nc bnc" id="L444" title="All 2 branches missed.">                        if (!transferCustomer.hasMultipleAccounts()) {</span>
+<span class="nc" id="L445">                            System.out.println(fname + &quot; &quot; + lname + &quot; does not have multiple accounts. Unable to transfer money.&quot;);</span>
+<span class="nc" id="L446">                            continue;</span>
+                        }
+<span class="nc" id="L448">                        sc.nextLine(); </span>
+
+<span class="nc" id="L450">                        System.out.println(&quot;This customer &quot; + fname + &quot; &quot; + lname + &quot; has multiple accounts:&quot;);</span>
+<span class="nc bnc" id="L451" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L452" title="All 2 branches missed.">                                if (acct.customer.customerID == transferCustomer.customerID) {</span>
+<span class="nc" id="L453">                                    System.out.println(&quot;Account number: &quot; + acct.accountNumber</span>
+<span class="nc" id="L454">                                            + &quot; | Type: &quot; + acct.accountType</span>
+<span class="nc" id="L455">                                            + &quot; | Balance: &quot; + acct.balance);</span>
+                                }
+                            }
+<span class="nc" id="L458">                            System.out.println(&quot;Enter the account number to withdraw from (SOURCE ACCOUNT): &quot;);</span>
+<span class="nc" id="L459">                            long withdrawAccountNumber = sc.nextLong();</span>
+<span class="nc" id="L460">                            sc.nextLine();</span>
+
+<span class="nc bnc" id="L462" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L463" title="All 2 branches missed.">                                if (acct.customer.customerID == transferCustomer.customerID</span>
+<span class="nc bnc" id="L464" title="All 2 branches missed.">                                        &amp;&amp; acct.accountNumber == withdrawAccountNumber) {</span>
+<span class="nc" id="L465">                                    withdrawTransferAccount = acct;</span>
+<span class="nc" id="L466">                                    break;</span>
+                                }
+                            }
+<span class="nc bnc" id="L469" title="All 2 branches missed.">                            if (withdrawTransferAccount == null) {</span>
+<span class="nc" id="L470">                                System.out.println(&quot;No matching account found for that customer.&quot;);</span>
+<span class="nc" id="L471">                                continue;</span>
+                            }
+
+<span class="nc" id="L474">                            System.out.println(&quot;Enter the account number to deposit to (DESTINATION ACCOUNT): &quot;);</span>
+<span class="nc" id="L475">                            long depositAccountNumber = sc.nextLong();</span>
+<span class="nc" id="L476">                            sc.nextLine();</span>
+
+<span class="nc bnc" id="L478" title="All 2 branches missed.">                            for (Account acct : currentAccounts) {</span>
+<span class="nc bnc" id="L479" title="All 2 branches missed.">                                if (acct.customer.customerID == transferCustomer.customerID</span>
+<span class="nc bnc" id="L480" title="All 2 branches missed.">                                        &amp;&amp; acct.accountNumber == depositAccountNumber) {</span>
+<span class="nc" id="L481">                                    depositTransferAccount = acct;</span>
+<span class="nc" id="L482">                                    break;</span>
+                                }
+                            }
+<span class="nc bnc" id="L485" title="All 2 branches missed.">                            if (depositTransferAccount == null) {</span>
+<span class="nc" id="L486">                                System.out.println(&quot;No matching account found for that customer.&quot;);</span>
+<span class="nc" id="L487">                                continue;</span>
+                            }
+
+<span class="nc" id="L490">                            System.out.println(&quot;Accounts Verified. Choose Withdrawal Amount from Account &quot; + withdrawTransferAccount.accountNumber + &quot; to Account &quot; + depositTransferAccount.accountNumber + &quot;: &quot;);</span>
+<span class="nc" id="L491">                            double withdrawalAmount = sc.nextDouble();</span>
+<span class="nc" id="L492">                            sc.nextLine();</span>
+
+                            try {
+<span class="nc bnc" id="L495" title="All 2 branches missed.">                                if (ops.transfer(withdrawTransferAccount, depositTransferAccount, withdrawalAmount)) {</span>
+<span class="nc" id="L496">                                    System.out.println(&quot;Transfer successful.&quot;);</span>
+<span class="nc" id="L497">                                    System.out.println(&quot;Source account balance: &quot; + withdrawTransferAccount.balance);</span>
+<span class="nc" id="L498">                                    System.out.println(&quot;Destination account balance: &quot; + depositTransferAccount.balance);</span>
+                                }
+<span class="nc" id="L500">                            } catch (InsufficientBalanceException | InvalidAccountException e) {</span>
+<span class="nc" id="L501">                                System.out.println(&quot;Transfer failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L502">                            } catch (SQLException e) {</span>
+<span class="nc" id="L503">                                System.out.println(&quot;Database error: the transfer was not saved. &quot; + e.getMessage());</span>
+                            }
+                    
+<span class="nc" id="L506">                        continue;</span>
+                    case 8:
+<span class="nc" id="L508">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L509">                        System.out.println(&quot;View Account Transaction History!&quot;);</span>
+<span class="nc" id="L510">                        System.out.println(&quot;====================================&quot;);</span>
+<span class="nc" id="L511">                        System.out.println(&quot;Enter account number to view transaction history: &quot;);</span>
+<span class="nc" id="L512">                        long historyAccountNumber = sc.nextLong();</span>
+<span class="nc" id="L513">                        sc.nextLine();</span>
+
+                        try {
+<span class="nc" id="L516">                            List&lt;Transaction&gt; transactions = ops.getTransactionHistory(historyAccountNumber);</span>
+<span class="nc bnc" id="L517" title="All 2 branches missed.">                            if (transactions.isEmpty()) {</span>
+<span class="nc" id="L518">                                System.out.println(&quot;No transactions found for account. &quot;</span>
+<span class="nc" id="L519">                                        + historyAccountNumber + &quot;.&quot;);</span>
+<span class="nc" id="L520">                            } else {</span>
+<span class="nc" id="L521">                                System.out.println(&quot;Transaction history for account &quot;</span>
+<span class="nc" id="L522">                                        + historyAccountNumber + &quot;:&quot;);</span>
+<span class="nc bnc" id="L523" title="All 2 branches missed.">                                for (Transaction transaction : transactions) {</span>
+<span class="nc" id="L524">                                    System.out.println(&quot;Transaction ID: &quot; + transaction.transactionId</span>
+<span class="nc" id="L525">                                            + &quot; | Account: &quot; + transaction.accountNumber</span>
+<span class="nc" id="L526">                                            + &quot; | Type: &quot; + transaction.transactionType</span>
+<span class="nc" id="L527">                                            + &quot; | Amount: $&quot; + transaction.amount</span>
+<span class="nc" id="L528">                                            + &quot; | Customer: &quot; + transaction.customerName</span>
+<span class="nc bnc" id="L529" title="All 2 branches missed.">                                            + &quot; | Source: &quot; + (transaction.sourceAccountNumber == null</span>
+<span class="nc" id="L530">                                                    ? &quot;N/A&quot; : transaction.sourceAccountNumber.toString())</span>
+<span class="nc" id="L531">                                            + &quot; | Destination: &quot;</span>
+<span class="nc bnc" id="L532" title="All 2 branches missed.">                                            + (transaction.destinationAccountNumber == null</span>
+<span class="nc" id="L533">                                                    ? &quot;N/A&quot; : transaction.destinationAccountNumber.toString())</span>
+<span class="nc" id="L534">                                            + &quot; | Reference: &quot; + transaction.transactionReference</span>
+<span class="nc" id="L535">                                            + &quot; | Date: &quot; + transaction.transactionDate);</span>
+                                }
+                            }
+<span class="nc" id="L538">                        } catch (InvalidAccountException e) {</span>
+<span class="nc" id="L539">                            System.out.println(&quot;Transaction history lookup failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L540">                        } catch (SQLException e) {</span>
+<span class="nc" id="L541">                            System.out.println(&quot;Database error: could not load transaction history. &quot;</span>
+<span class="nc" id="L542">                                    + e.getMessage());</span>
+                        }
+<span class="nc" id="L544">                        continue;</span>
+                    case 9:
+<span class="nc" id="L546">                        System.out.println(&quot;Exiting the system. Thank you!&quot;);</span>
+<span class="nc" id="L547">                        sc.close();</span>
+<span class="nc" id="L548">                        return;</span>
+                }
+            }
+        }
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

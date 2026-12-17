@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Transaction.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BankingManagementSystem</a> &gt; <a href="index.source.html" class="el_package">com.banking.model</a> &gt; <span class="el_source">Transaction.java</span></div><h1>Transaction.java</h1><pre class="source lang-java linenums">package com.banking.model;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+
+public class Transaction {
+    public final int transactionId;
+    public final long accountNumber;
+    public final String transactionType;
+    public final BigDecimal amount;
+    public final String transactionReference;
+    public final Timestamp transactionDate;
+    public final String customerName;
+    public final Long sourceAccountNumber;
+    public final Long destinationAccountNumber;
+
+<span class="nc" id="L17">    public Transaction(int transactionId, long accountNumber, String transactionType,</span>
+            BigDecimal amount, String transactionReference, Timestamp transactionDate,
+            String customerName, Long sourceAccountNumber, Long destinationAccountNumber) {
+<span class="nc" id="L20">        this.transactionId = transactionId;</span>
+<span class="nc" id="L21">        this.accountNumber = accountNumber;</span>
+<span class="nc" id="L22">        this.transactionType = transactionType;</span>
+<span class="nc" id="L23">        this.amount = amount;</span>
+<span class="nc" id="L24">        this.transactionReference = transactionReference;</span>
+<span class="nc" id="L25">        this.transactionDate = transactionDate;</span>
+<span class="nc" id="L26">        this.customerName = customerName;</span>
+<span class="nc" id="L27">        this.sourceAccountNumber = sourceAccountNumber;</span>
+<span class="nc" id="L28">        this.destinationAccountNumber = destinationAccountNumber;</span>
+<span class="nc" id="L29">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

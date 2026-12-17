@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Account.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BankingManagementSystem</a> &gt; <a href="index.source.html" class="el_package">com.banking.model</a> &gt; <span class="el_source">Account.java</span></div><h1>Account.java</h1><pre class="source lang-java linenums">package com.banking.model;
+import com.banking.exception.InsufficientBalanceException;
+import com.banking.BankOperations;
+
+public abstract class Account implements BankOperations {
+<span class="fc" id="L6">    public enum Type {</span>
+<span class="fc" id="L7">        SAVINGS,</span>
+<span class="fc" id="L8">        CURRENT</span>
+    }
+
+<span class="fc" id="L11">    private static long nextAccountNumber = 1_000_000_000L;</span>
+
+    public long accountNumber;
+    public Customer customer;
+    public Type accountType;
+    public double balance;
+
+<span class="nc" id="L18">    public Account(Customer customer, Type accountType) {</span>
+<span class="nc" id="L19">        this.accountNumber = nextAccountNumber++;</span>
+<span class="nc" id="L20">        this.customer = customer;</span>
+<span class="nc" id="L21">        this.accountType = accountType;</span>
+<span class="nc" id="L22">        this.balance = 0.0;</span>
+<span class="nc" id="L23">        this.customer.registerAccount(); // initailize variables and increase the registered accounts count</span>
+<span class="nc" id="L24">    }</span>
+
+<span class="fc" id="L26">    public Account(Customer customer, Type accountType, long accountNumber, double balance) {</span>
+<span class="fc" id="L27">        this.accountNumber = accountNumber;</span>
+<span class="fc" id="L28">        this.customer = customer;</span>
+<span class="fc" id="L29">        this.accountType = accountType; //two different constructors, one for creating a new account and another for loading an existing account from the database</span>
+<span class="fc" id="L30">        this.balance = balance;</span>
+<span class="fc" id="L31">        this.customer.registerAccount();</span>
+<span class="fc" id="L32">        nextAccountNumber = Math.max(nextAccountNumber, accountNumber + 1); //choose between the highest of either the next account number or the current account number + 1, to ensure that the next account number is always unique and sequential</span>
+<span class="fc" id="L33">    }</span>
+
+    public void viewDetails() {
+<span class="nc" id="L36">        customer.toString();</span>
+<span class="nc" id="L37">        System.out.println(); //print out customer details, used in menu option 3</span>
+<span class="nc" id="L38">        System.out.println(&quot;Account type: &quot; + accountType);</span>
+<span class="nc" id="L39">        System.out.println(&quot;Balance: &quot; + balance);</span>
+<span class="nc" id="L40">        System.out.println(&quot;Account feature: &quot; + getAccountFeature());</span>
+<span class="nc" id="L41">    }</span>
+
+    public boolean deposit(double amount) {
+<span class="pc bpc" id="L44" title="1 of 4 branches missed.">        if (!Double.isFinite(amount) || amount &lt;= 0) { //checks if argument is finite fouble value</span>
+<span class="fc" id="L45">            System.out.println(&quot;Deposit amount must be greater than zero.&quot;);</span>
+<span class="fc" id="L46">            return false;</span>
+        }
+
+<span class="fc" id="L49">        balance += amount;</span>
+<span class="fc" id="L50">        return true;</span>
+    }
+
+    public boolean withdraw(double amount) throws InsufficientBalanceException {
+<span class="pc bpc" id="L54" title="2 of 4 branches missed.">        if (!Double.isFinite(amount) || amount &lt;= 0) {</span>
+<span class="nc" id="L55">            System.out.println(&quot;Withdrawal amount must be greater than zero.&quot;);</span>
+<span class="nc" id="L56">            return false; //checks if argument is finite fouble value</span>
+        }
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (balance - amount &lt; getMinimumBalance()) {</span>
+<span class="fc" id="L59">            throw new InsufficientBalanceException(balance, getMinimumBalance(), amount);</span>
+        } //throw the InsufficientBalanceException if the withdrawal would cause the balance to drop below the minimum balance
+<span class="fc" id="L61">        balance -= amount; //reassign balance and return true if the withdrawal is successful</span>
+<span class="fc" id="L62">        return true;</span>
+    }
+
+    protected abstract double getMinimumBalance();
+
+    protected abstract String getAccountFeature(); //abstract functions that get implemneted in in each subclass respectfully
+
+    public double getAccountBalance() {
+<span class="fc" id="L70">        return this.balance; //encapsulation to get account balance.</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

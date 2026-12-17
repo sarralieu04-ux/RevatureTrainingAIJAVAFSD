@@ -1,7 +1,7 @@
 package com.banking; //package
 
-import java.util.List; //
-import java.util.Scanner;
+import java.util.List; //importing list for arraylist of customers and accounts
+import java.util.Scanner; //importing scanner for console input
 
 import com.banking.model.Account;
 import com.banking.model.CurrentAccount;
@@ -17,7 +17,7 @@ import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
 
-import java.sql.SQLException; //SQl exception and banking operations interface import
+import java.sql.SQLException; //SQL exception and banking operations interface import
 import com.banking.operations.BankingOperations;
 
 
@@ -32,7 +32,7 @@ public class Main {
             FileHandler fileHandler = new FileHandler("banking_log.txt", true); // true = keep old entries/keep data persistent
             fileHandler.setFormatter(new SimpleFormatter());
             logger.addHandler(fileHandler);
-        } catch (IOException e) { 
+        } catch (IOException e) {  //simple IO catching
             System.out.println("Could not open the log file: " + e.getMessage());
         }
 
@@ -40,8 +40,8 @@ public class Main {
         List<Customer> currentCustomers;
         List<Account> currentAccounts;
         try {
-            currentCustomers = ops.loadCustomers();
-            currentAccounts = ops.loadAccounts(currentCustomers);
+            currentCustomers = ops.loadCustomers(); //load customers from the database  
+            currentAccounts = ops.loadAccounts(currentCustomers); //load accounts from the database
             System.out.println("Loaded " + currentCustomers.size() + " customers and " + currentAccounts.size() + " accounts from the database.");
             
             logger.info("Loaded " + currentCustomers.size() + " customers and "+ currentAccounts.size() + " accounts from the database.");
@@ -51,13 +51,15 @@ public class Main {
 
         } catch (SQLException e) {
             System.out.println("Database import failed: " + e.getMessage());
-            return;
+            logger.severe("Database import failed: " + e.getMessage());
+            return; //both log and print out if the import fails
+            //because its severse the program will end if the database fails
         }
 
 
 
         Scanner sc = new Scanner(System.in);
-        while (true) {
+        while (true) { //main menu loop
             System.out.print("\n\n");;
             System.out.println("====================================");
             System.out.println("Welcome to the Banking Management System");
@@ -75,8 +77,8 @@ public class Main {
                             " YOUR RESPONSE(1-9):\r\n " +
                             "");
             int choice = sc.nextInt();
-            sc.nextLine();
-            if (choice > 9 || choice < 1) {
+            sc.nextLine(); //get the user input
+            if (choice > 9 || choice < 1) { //make sure input in range
                 System.out.println("Invalid choice. Please select a valid option (1-9). Try again");
             } else {
                 switch (choice) {
@@ -96,102 +98,106 @@ public class Main {
                         String email = sc.nextLine();
                         
                         System.out.println("Enter new customer Phone Number:  ");
-                        String phoneNumber = sc.nextLine();
+                        String phoneNumber = sc.nextLine(); //initaite the new customer details and get the input from the user
                         
                         
                         System.out.println("Confirm creating new customer " + firstName + " " + surname + " with email: " + email + " and phone number: " + phoneNumber + "? (Y/N)");
                         String confirm = sc.nextLine();
 
                         if (confirm.equalsIgnoreCase("Y")) {
-                            try {
+                            try { //if customer confirms the creation, try to create a new customer
                                 Customer newCustomer = new Customer(firstName, surname, email, phoneNumber);
-                                ops.addCustomer(newCustomer);
+                                ops.addCustomer(newCustomer); //send the new customer to the add customer function in the banking operations class to add it to the database
                                 currentCustomers.add(newCustomer);
                                 logger.info("New customer created: " + newCustomer.fullName + " (ID: " + newCustomer.customerID + ")");
-                            } catch (InvalidAccountException e) {
+                                System.out.println("Customer created successfully! Customer ID: " + newCustomer.customerID); //print out the new customer ID and log it
+                                //log new customer !
+                            } catch (InvalidAccountException e) { //catch an exception and print it out
                                 System.out.println("Could not create customer: " + e.getMessage());
                             } catch (SQLException e) {
                                 System.out.println("Database error: could not save the customer. " + e.getMessage());
+                                logger.severe("Database error: could not save the customer. " + e.getMessage()); //log and end program on sql exception
                             }
                             continue;
                         }
 
                         System.out.println("Customer creation cancelled.");
-                        continue;
+                        continue; //if not `Y` then cancel the creation of the customer and go back to the main menu
                     case 2:
                         // Code to create bank account
                         System.out.println("====================================");
                         System.out.println("Creating new bank account!");
                         System.out.println("===================================="); 
                         
-                        System.out.println("Enter your customer ID:  ");
+                        System.out.println("Enter your customer ID:  "); //verify the customer ID to make sure the customer exists before creating an account
                         int customerIDInput = sc.nextInt();
                         sc.nextLine();
                         Customer accountCustomer = null;
                         for (Customer cust : currentCustomers) {
-                            if (cust.customerID == customerIDInput) {
+                            if (cust.customerID == customerIDInput) { //iterate through the current customers and check if the customer ID exists, if it does then assign it to the accountCustomer variable
                                 accountCustomer = cust;
                                 break;
                             }
                         }
                         if (accountCustomer == null) {
-                            System.out.println("Customer not found. Please try again.");
+                            System.out.println("Customer not found. Please try again."); //if customer account is null then print not found and exit this menu option
                             continue;
                         }
 
                         System.out.println("Customer found. Hello " + accountCustomer.fullName);
-                        System.out.println("Select account type:");
+                        System.out.println("Select account type to create:");
                         System.out.println("1. Savings");
                         System.out.println("2. Current");
                         int accountTypeChoice = sc.nextInt();
-                        sc.nextLine();
+                        sc.nextLine(); //get whihc account type we want to create
 
                         Account newAccount;
                         if (accountTypeChoice == 1) {
                             System.out.println("Enter the opening deposit (minimum $" + SavingsAccount.MINIMUM_BALANCE + "): ");
-                            double openingDeposit = sc.nextDouble();
+                            double openingDeposit = sc.nextDouble(); //if savings ensure the opening deposit is above the minimum balance, if not then throw an exception and exit this menu option
                             sc.nextLine();
                             try {
                                 SavingsAccount.validateOpeningDeposit(openingDeposit);
                             } catch (InsufficientBalanceException e) {
                                 System.out.println("Could not create account: " + e.getMessage());
-                                continue;
+                                continue; //catch an insufficient balance exception and print out the message and exit this menu option
                             }
                             newAccount = new SavingsAccount(accountCustomer);
                             newAccount.deposit(openingDeposit);
                         } else if (accountTypeChoice == 2) {
-                            newAccount = new CurrentAccount(accountCustomer);
+                            newAccount = new CurrentAccount(accountCustomer); //current accounts can just start with $0 so withdrawl or balance validation needed
                         } else {
-                            System.out.println("Invalid account type. Please select 1 or 2.");
+                            System.out.println("Invalid account type. Exiting account creation.");
                             continue;
                         }
 
                         try {
-                            ops.addAccount(newAccount);
+                            ops.addAccount(newAccount); //add the new account and catch sql exceptions 
                         } catch (SQLException e) {
                             accountCustomer.unregisterAccount();
                             System.out.println("Database error: could not save the account. " + e.getMessage());
+                            logger.severe("Database error: could not save the account. " + e.getMessage());
                             continue;
                         }
                         currentAccounts.add(newAccount);
                         System.out.println("Account created successfully!");
                         System.out.println("Account number: " + newAccount.accountNumber);
-                        System.out.println("Account type: " + newAccount.accountType);
+                        System.out.println("Account type: " + newAccount.accountType); // print out account info!
                         System.out.println("Initial balance: " + newAccount.balance);
-                        continue;
+                        continue; //exit this menu option.
                     case 3:
                         System.out.println("====================================");
                         System.out.println("View customer details!");
                         System.out.println("====================================");
                         System.out.println("Enter customer ID: ");
                         int detailsCustomerID = sc.nextInt();
-                        sc.nextLine();
+                        sc.nextLine(); 
 
                         boolean accountFound = false;
                         for (Account acct : currentAccounts) {
                             if (acct.customer.customerID == detailsCustomerID) {
                                 acct.viewDetails();
-                                accountFound = true;
+                                accountFound = true; //again iterate through the  the accounts 
                             }
                         }
 
@@ -200,12 +206,12 @@ public class Main {
                             for (Customer cust : currentCustomers) {
                                 if (cust.customerID == detailsCustomerID) {
                                     detailsCustomer = cust;
-                                    break;
+                                    break; //would turn this into a method if had more time, but this is just a simple console banking application so its fine for now
                                 }
                             }
 
                             if (detailsCustomer != null) {
-                                detailsCustomer.toString();
+                                detailsCustomer.toString(); //print out the customer details if the customer exists but has no accounts
                                 System.out.println();
                             } else {
                                 System.out.println("Customer not found.");
@@ -228,12 +234,12 @@ public class Main {
                             }
                         }
                         if (depositCustomer == null) {
-                            System.out.println("Customer not found.");
+                            System.out.println("Customer not found."); //iterate through list to find customer and make sure not null
                             continue;
                         }
 
                         Account depositAccount = null;
-                        if (depositCustomer.hasMultipleAccounts()) {
+                        if (depositCustomer.hasMultipleAccounts()) { //find the deposit account if customer has multiple accounts
                             System.out.println("This customer has multiple accounts:");
                             for (Account acct : currentAccounts) {
                                 if (acct.customer.customerID == depositCustomerID) {
@@ -252,7 +258,7 @@ public class Main {
                                     break;
                                 }
                             }
-                        } else {
+                        } else { //if customer has only one account then just find that account and assign it to the depositAccount variable
                             for (Account acct : currentAccounts) {
                                 if (acct.customer.customerID == depositCustomerID) {
                                     depositAccount = acct;
@@ -262,28 +268,27 @@ public class Main {
                         }
 
                         if (depositAccount == null) {
-                            System.out.println("No matching account found for that customer.");
+                            System.out.println("No matching account found for that customer. Exiting this menu option.");
                             continue;
-                        }
+                        } //leave this menu option if no matching account is found for the customer
 
                         System.out.println("Deposit amount: ");
                         double depositAmount = sc.nextDouble();
                         sc.nextLine();
-                        System.out.println("Confirm deposit of " + depositAmount + " to account "
-                                + depositAccount.accountNumber + "? (Y/N)");
-                        String depositConfirmation = sc.nextLine();
+                        System.out.println("Confirm deposit of " + depositAmount + " to account " + depositAccount.accountNumber + "? (Y/N)");
+                        String depositConfirmation = sc.nextLine(); //ask for confirmation of the deposit
                         if (!depositConfirmation.equalsIgnoreCase("Y")) {
-                            System.out.println("Deposit cancelled.");
+                            System.out.println("Deposit cancelled.Exiting this menu option.");
                             continue;
                         }
-
+                        // if confirmed then try to deposit the money and catch any exceptions that may occur
                         try {
                             if (ops.deposit(depositAccount, depositAmount)) {
                                 System.out.println("Deposit successful. New balance: " + depositAccount.balance);
                             }
                         } catch (InvalidAccountException e) {
                             System.out.println("Deposit failed: " + e.getMessage());
-                        } catch (SQLException e) {
+                        } catch (SQLException e) { //different messages for different exceptions to make it easier to debug if something goes wrong
                             System.out.println("Database error: the deposit was not saved. " + e.getMessage());
                         }
                         continue;
@@ -306,7 +311,7 @@ public class Main {
                             System.out.println("Customer not found.");
                             continue;
                         }
-
+                        //verify customer and find account 
                         Account withdrawAccount = null;
                         if (withdrawCustomer.hasMultipleAccounts()) {
                             System.out.println("This customer has multiple accounts:");
@@ -327,7 +332,7 @@ public class Main {
                                     break;
                                 }
                             }
-                        } else {
+                        } else { //again see if the customer has multiple accounts, if not then just find the account and assign it to the withdrawAccount variable
                             for (Account acct : currentAccounts) {
                                 if (acct.customer.customerID == withdrawCustomerID) {
                                     withdrawAccount = acct;
@@ -337,7 +342,7 @@ public class Main {
                         }
 
                         if (withdrawAccount == null) {
-                            System.out.println("No matching account found for that customer.");
+                            System.out.println("No matching account found for that customer. Exiting this menu option.");
                             continue;
                         }
 
@@ -348,7 +353,7 @@ public class Main {
                                 + withdrawAccount.accountNumber + "? (Y/N)");
                         String withdrawConfirmation = sc.nextLine();
                         if (!withdrawConfirmation.equalsIgnoreCase("Y")) {
-                            System.out.println("Withdrawal cancelled.");
+                            System.out.println("Withdrawal cancelled. Exiting this menu option.");
                             continue;
                         }
 

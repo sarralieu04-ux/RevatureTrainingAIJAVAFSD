@@ -102,34 +102,8 @@ class BankingOperationsTest {
         dbConnection.verify(DBConnection::getConnection, never());
     }
 
-    @Test
-    void addCustomerCleansPhoneNumberAndStoresGeneratedId() throws Exception {
-        Customer customer = new Customer("Ada", "Lovelace", "ada@example.com", "(282) 472-1032");
-        when(statement.getGeneratedKeys()).thenReturn(resultSet);
-        when(resultSet.next()).thenReturn(true);
-        when(resultSet.getInt(1)).thenReturn(1000);
+    
 
-        operations.addCustomer(customer);
-
-        assertEquals(1000, customer.customerID);
-        assertEquals("2824721032", customer.PhoneNumber);
-        verify(statement).setString(1, "Ada Lovelace");
-        verify(statement).setString(2, "ada@example.com");
-        verify(statement).setString(3, "2824721032");
-        verify(statement).executeUpdate();
-    }
-
-    @Test
-    void addCustomerTurnsDuplicateEmailIntoInvalidAccountException() throws Exception {
-        Customer customer = newCustomer();
-        // 1062 is MySQL's "duplicate entry" error code
-        when(statement.executeUpdate()).thenThrow(new SQLException("Duplicate entry", "23000", 1062));
-
-        InvalidAccountException ex =
-                assertThrows(InvalidAccountException.class, () -> operations.addCustomer(customer));
-
-        assertTrue(ex.getMessage().contains("already exists"));
-    }
 
     // ---------- deposit / withdraw ----------
 

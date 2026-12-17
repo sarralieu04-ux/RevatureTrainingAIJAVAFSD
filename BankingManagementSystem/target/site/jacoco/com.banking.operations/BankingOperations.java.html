@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BankingOperations.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">BankingManagementSystem</a> &gt; <a href="index.source.html" class="el_package">com.banking.operations</a> &gt; <span class="el_source">BankingOperations.java</span></div><h1>BankingOperations.java</h1><pre class="source lang-java linenums">package com.banking.operations;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import com.banking.database.DBConnection;
+import com.banking.exception.InsufficientBalanceException;
+import com.banking.exception.InvalidAccountException;
+import com.banking.model.Account;
+import com.banking.model.CurrentAccount;
+import com.banking.model.Customer;
+import com.banking.model.SavingsAccount;
+import com.banking.model.Transaction;
+
+<span class="fc" id="L27">public class BankingOperations {</span>
+
+    private static final int MYSQL_DUPLICATE_ENTRY = 1062;
+<span class="fc" id="L30">    private static final Pattern EMAIL_PATTERN =</span>
+<span class="fc" id="L31">            Pattern.compile(&quot;^[A-Za-z0-9._%+-]+@email.com&quot;); //make email end it @email.com </span>
+<span class="fc" id="L32">    private static final Pattern PHONE_FORMAT = Pattern.compile(&quot;^\\+?[0-9\\s().-]+$&quot;);</span>
+
+    public void addCustomer(Customer customer) throws InvalidAccountException, SQLException {
+<span class="nc" id="L35">        validate(customer);</span>
+
+<span class="nc" id="L37">        String sql = &quot;INSERT INTO customers (customer_name, email, phone) VALUES (?, ?, ?)&quot;;</span>
+<span class="nc" id="L38">        try (Connection conn = DBConnection.getConnection();</span>
+<span class="nc" id="L39">             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+<span class="nc" id="L40">            ps.setString(1, customer.fullName);</span>
+<span class="nc" id="L41">            ps.setString(2, customer.email);</span>
+<span class="nc" id="L42">            ps.setString(3, customer.PhoneNumber);</span>
+<span class="nc" id="L43">            ps.executeUpdate();</span>
+
+<span class="nc" id="L45">            try (ResultSet keys = ps.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">                if (keys.next()) {</span>
+<span class="nc" id="L47">                    customer.customerID = keys.getInt(1);</span>
+                }
+            }
+<span class="nc" id="L50">        } catch (SQLException e) {</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">            if (e.getErrorCode() == MYSQL_DUPLICATE_ENTRY) {</span>
+<span class="nc" id="L52">                throw new InvalidAccountException(</span>
+<span class="nc" id="L53">                        &quot;A customer with the email &quot; + customer.email + &quot; already exists.&quot;, e);</span>
+            }
+<span class="nc" id="L55">            throw e;</span>
+        }
+<span class="nc" id="L57">    }</span>
+
+    public List&lt;Customer&gt; loadCustomers() throws SQLException {
+<span class="nc" id="L60">        String sql = &quot;SELECT customer_id, customer_name, email, phone FROM customers ORDER BY customer_id&quot;;</span>
+<span class="nc" id="L61">        List&lt;Customer&gt; customers = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L63">        try (Connection conn = DBConnection.getConnection();</span>
+<span class="nc" id="L64">             PreparedStatement ps = conn.prepareStatement(sql);</span>
+<span class="nc" id="L65">             ResultSet rs = ps.executeQuery()) {</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L67">                String fullName = rs.getString(&quot;customer_name&quot;);</span>
+<span class="nc" id="L68">                int separator = fullName.indexOf(' ');</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">                String firstName = separator &lt; 0 ? fullName : fullName.substring(0, separator);</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">                String surname = separator &lt; 0 ? &quot;&quot; : fullName.substring(separator + 1);</span>
+
+<span class="nc" id="L72">                Customer customer = new Customer(</span>
+<span class="nc" id="L73">                        firstName,</span>
+<span class="nc" id="L74">                        surname,</span>
+<span class="nc" id="L75">                        rs.getString(&quot;email&quot;),</span>
+<span class="nc" id="L76">                        rs.getString(&quot;phone&quot;));</span>
+<span class="nc" id="L77">                customer.customerID = rs.getInt(&quot;customer_id&quot;);</span>
+<span class="nc" id="L78">                customers.add(customer);</span>
+            }
+        }
+
+<span class="nc" id="L82">        return customers;</span>
+    }
+
+    public List&lt;Account&gt; loadAccounts(List&lt;Customer&gt; customers) throws SQLException {
+<span class="nc" id="L86">        Map&lt;Integer, Customer&gt; customersById = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        for (Customer customer : customers) {</span>
+<span class="nc" id="L88">            customersById.put(customer.customerID, customer);</span>
+        }
+
+<span class="nc" id="L91">        String sql = &quot;SELECT account_number, customer_id, account_type, balance &quot;</span>
+                + &quot;FROM accounts ORDER BY account_number&quot;;
+<span class="nc" id="L93">        List&lt;Account&gt; accounts = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L95">        try (Connection conn = DBConnection.getConnection();</span>
+<span class="nc" id="L96">             PreparedStatement ps = conn.prepareStatement(sql);</span>
+<span class="nc" id="L97">             ResultSet rs = ps.executeQuery()) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">            while (rs.next()) {</span>
+<span class="nc" id="L99">                int customerId = rs.getInt(&quot;customer_id&quot;);</span>
+<span class="nc" id="L100">                Customer customer = customersById.get(customerId);</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                if (customer == null) {</span>
+<span class="nc" id="L102">                    throw new SQLException(&quot;Account references unknown customer ID &quot; + customerId + &quot;.&quot;);</span>
+                }
+
+<span class="nc" id="L105">                long accountNumber = rs.getLong(&quot;account_number&quot;);</span>
+<span class="nc" id="L106">                double balance = rs.getBigDecimal(&quot;balance&quot;).doubleValue();</span>
+<span class="nc" id="L107">                String accountType = rs.getString(&quot;account_type&quot;);</span>
+                Account account;
+
+<span class="nc bnc" id="L110" title="All 2 branches missed.">                if (&quot;SAVINGS&quot;.equalsIgnoreCase(accountType)) {</span>
+<span class="nc" id="L111">                    account = new SavingsAccount(customer, accountNumber, balance);</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                } else if (&quot;CURRENT&quot;.equalsIgnoreCase(accountType)) {</span>
+<span class="nc" id="L113">                    account = new CurrentAccount(customer, accountNumber, balance);</span>
+<span class="nc" id="L114">                } else {</span>
+<span class="nc" id="L115">                    throw new SQLException(</span>
+<span class="nc" id="L116">                            &quot;Unsupported account type '&quot; + accountType</span>
+<span class="nc" id="L117">                                    + &quot;' for account &quot; + accountNumber + &quot;.&quot;);</span>
+                }
+
+<span class="nc" id="L120">                accounts.add(account);</span>
+            }
+        }
+
+<span class="nc" id="L124">        return accounts;</span>
+    }
+
+    public void addAccount(Account account) throws SQLException {
+<span class="nc" id="L128">        String sql = &quot;INSERT INTO accounts (account_number, customer_id, account_type, balance, created_date) &quot;</span>
+                + &quot;VALUES (?, ?, ?, ?, ?)&quot;;
+
+<span class="nc" id="L131">        try (Connection conn = DBConnection.getConnection()) {</span>
+<span class="nc" id="L132">            conn.setAutoCommit(false);</span>
+            try {
+<span class="nc" id="L134">                try (PreparedStatement ps = conn.prepareStatement(sql)) {</span>
+<span class="nc" id="L135">                    ps.setLong(1, account.accountNumber);</span>
+<span class="nc" id="L136">                    ps.setInt(2, account.customer.customerID);</span>
+<span class="nc" id="L137">                    ps.setString(3, account.accountType.name());</span>
+<span class="nc" id="L138">                    ps.setBigDecimal(4, toMoney(account.balance));</span>
+<span class="nc" id="L139">                    ps.setDate(5, java.sql.Date.valueOf(LocalDate.now()));</span>
+<span class="nc" id="L140">                    ps.executeUpdate();</span>
+                }
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                if (account.balance &gt; 0) {</span>
+<span class="nc" id="L143">                    insertTransaction(conn, account.accountNumber, account.customer.fullName,</span>
+<span class="nc" id="L144">                            null, account.accountNumber, &quot;DEPOSIT&quot;, account.balance, null);</span>
+                }
+<span class="nc" id="L146">                conn.commit();</span>
+<span class="nc" id="L147">            } catch (SQLException e) {</span>
+<span class="nc" id="L148">                conn.rollback();</span>
+<span class="nc" id="L149">                throw e;</span>
+            }
+        }
+<span class="nc" id="L152">    }</span>
+
+    public boolean deposit(Account account, double amount) throws InvalidAccountException, SQLException {
+<span class="fc" id="L155">        double balanceBefore = account.balance;</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (!account.deposit(amount)) {</span>
+<span class="nc" id="L157">            return false;</span>
+        }
+        try {
+<span class="fc" id="L160">            applyBalanceChange(account, amount, &quot;DEPOSIT&quot;);</span>
+<span class="fc" id="L161">        } catch (SQLException | InvalidAccountException e) {</span>
+<span class="fc" id="L162">            account.balance = balanceBefore;</span>
+<span class="fc" id="L163">            throw e;</span>
+        }
+<span class="fc" id="L165">        return true;</span>
+    }
+
+    public boolean withdraw(Account account, double amount)
+            throws InsufficientBalanceException, InvalidAccountException, SQLException {
+<span class="fc" id="L170">        double balanceBefore = account.balance;</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">        if (!account.withdraw(amount)) {</span>
+<span class="nc" id="L172">            return false;</span>
+        }
+        try {
+<span class="nc" id="L175">            applyBalanceChange(account, -amount, &quot;WITHDRAWAL&quot;);</span>
+<span class="nc" id="L176">        } catch (SQLException | InvalidAccountException e) {</span>
+<span class="nc" id="L177">            account.balance = balanceBefore;</span>
+<span class="nc" id="L178">            throw e;</span>
+        }
+<span class="nc" id="L180">        return true;</span>
+    }
+
+    public boolean transfer(Account sourceAccount, Account destinationAccount, double amount)
+            throws InsufficientBalanceException, InvalidAccountException, SQLException {
+<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        if (sourceAccount == null || destinationAccount == null) {</span>
+<span class="nc" id="L186">            throw new InvalidAccountException(&quot;Both source and destination accounts are required.&quot;);</span>
+        }
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (sourceAccount.accountNumber == destinationAccount.accountNumber) {</span>
+<span class="fc" id="L189">            throw new InvalidAccountException(&quot;Source and destination accounts must be different.&quot;);</span>
+        }
+<span class="pc bpc" id="L191" title="2 of 4 branches missed.">        if (!Double.isFinite(amount) || amount &lt;= 0) {</span>
+<span class="nc" id="L192">            System.out.println(&quot;Transfer amount must be greater than zero.&quot;);</span>
+<span class="nc" id="L193">            return false;</span>
+        }
+
+<span class="fc" id="L196">        double transferAmount = toMoney(amount).doubleValue();</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">        if (transferAmount &lt;= 0) {</span>
+<span class="nc" id="L198">            System.out.println(&quot;Transfer amount must be at least one cent.&quot;);</span>
+<span class="nc" id="L199">            return false;</span>
+        }
+
+<span class="fc" id="L202">        double sourceBalanceBefore = sourceAccount.balance;</span>
+<span class="fc" id="L203">        double destinationBalanceBefore = destinationAccount.balance;</span>
+<span class="fc" id="L204">        String balanceSql = &quot;SELECT account_number, balance FROM accounts &quot;</span>
+                + &quot;WHERE account_number IN (?, ?) ORDER BY account_number FOR UPDATE&quot;;
+<span class="fc" id="L206">        String updateSql = &quot;UPDATE accounts SET balance = ? WHERE account_number = ?&quot;;</span>
+
+<span class="fc" id="L208">        try (Connection conn = DBConnection.getConnection()) {</span>
+<span class="fc" id="L209">            conn.setAutoCommit(false);</span>
+            try {
+<span class="fc" id="L211">                Map&lt;Long, BigDecimal&gt; balances = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L212">                try (PreparedStatement ps = conn.prepareStatement(balanceSql)) {</span>
+<span class="fc" id="L213">                    ps.setLong(1, sourceAccount.accountNumber);</span>
+<span class="fc" id="L214">                    ps.setLong(2, destinationAccount.accountNumber);</span>
+<span class="fc" id="L215">                    try (ResultSet rs = ps.executeQuery()) {</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">                        while (rs.next()) {</span>
+<span class="fc" id="L217">                            balances.put(rs.getLong(&quot;account_number&quot;), rs.getBigDecimal(&quot;balance&quot;));</span>
+                        }
+                    }
+                }
+
+<span class="fc" id="L222">                BigDecimal sourceBalance = balances.get(sourceAccount.accountNumber);</span>
+<span class="fc" id="L223">                BigDecimal destinationBalance = balances.get(destinationAccount.accountNumber);</span>
+<span class="pc bpc" id="L224" title="2 of 4 branches missed.">                if (sourceBalance == null || destinationBalance == null) {</span>
+<span class="nc" id="L225">                    throw new InvalidAccountException(&quot;The source or destination account does not exist.&quot;);</span>
+                }
+
+<span class="fc" id="L228">                sourceAccount.balance = sourceBalance.doubleValue();</span>
+<span class="fc" id="L229">                destinationAccount.balance = destinationBalance.doubleValue();</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">                if (!sourceAccount.withdraw(transferAmount)) {</span>
+<span class="nc" id="L231">                    sourceAccount.balance = sourceBalanceBefore;</span>
+<span class="nc" id="L232">                    destinationAccount.balance = destinationBalanceBefore;</span>
+<span class="nc" id="L233">                    conn.rollback();</span>
+<span class="nc" id="L234">                    return false;</span>
+                }
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">                if (!destinationAccount.deposit(transferAmount)) {</span>
+<span class="nc" id="L237">                    sourceAccount.balance = sourceBalanceBefore;</span>
+<span class="nc" id="L238">                    destinationAccount.balance = destinationBalanceBefore;</span>
+<span class="nc" id="L239">                    conn.rollback();</span>
+<span class="nc" id="L240">                    return false;</span>
+                }
+
+<span class="fc" id="L243">                try (PreparedStatement ps = conn.prepareStatement(updateSql)) {</span>
+<span class="fc" id="L244">                    ps.setBigDecimal(1, toMoney(sourceAccount.balance));</span>
+<span class="fc" id="L245">                    ps.setLong(2, sourceAccount.accountNumber);</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">                    if (ps.executeUpdate() != 1) {</span>
+<span class="nc" id="L247">                        throw new InvalidAccountException(</span>
+<span class="nc" id="L248">                                &quot;Source account &quot; + sourceAccount.accountNumber + &quot; does not exist.&quot;);</span>
+                    }
+
+<span class="fc" id="L251">                    ps.setBigDecimal(1, toMoney(destinationAccount.balance));</span>
+<span class="fc" id="L252">                    ps.setLong(2, destinationAccount.accountNumber);</span>
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">                    if (ps.executeUpdate() != 1) {</span>
+<span class="nc" id="L254">                        throw new InvalidAccountException(</span>
+<span class="nc" id="L255">                                &quot;Destination account &quot; + destinationAccount.accountNumber + &quot; does not exist.&quot;);</span>
+                    }
+                }
+
+<span class="fc" id="L259">                insertTransaction(conn, sourceAccount.accountNumber, sourceAccount.customer.fullName,</span>
+<span class="fc" id="L260">                        sourceAccount.accountNumber, destinationAccount.accountNumber,</span>
+<span class="fc" id="L261">                        &quot;TRANSFER WITHDRAWAL&quot;, transferAmount, null);</span>
+<span class="fc" id="L262">                insertTransaction(conn, destinationAccount.accountNumber, destinationAccount.customer.fullName,</span>
+<span class="fc" id="L263">                        sourceAccount.accountNumber, destinationAccount.accountNumber,</span>
+<span class="fc" id="L264">                        &quot;TRANSFER DEPOSIT&quot;, transferAmount, null);</span>
+<span class="fc" id="L265">                conn.commit();</span>
+<span class="fc" id="L266">                return true;</span>
+<span class="fc" id="L267">            } catch (SQLException | InsufficientBalanceException | InvalidAccountException e) {</span>
+<span class="fc" id="L268">                sourceAccount.balance = sourceBalanceBefore;</span>
+<span class="fc" id="L269">                destinationAccount.balance = destinationBalanceBefore;</span>
+<span class="fc" id="L270">                conn.rollback();</span>
+<span class="fc" id="L271">                throw e;</span>
+            }
+        }
+    }
+
+    private void applyBalanceChange(Account account, double signedAmount, String type)
+            throws InvalidAccountException, SQLException {
+<span class="fc" id="L278">        String sql = &quot;UPDATE accounts SET balance = balance + ? WHERE account_number = ?&quot;;</span>
+
+<span class="fc" id="L280">        try (Connection conn = DBConnection.getConnection()) {</span>
+<span class="fc" id="L281">            conn.setAutoCommit(false);</span>
+            try {
+<span class="fc" id="L283">                try (PreparedStatement ps = conn.prepareStatement(sql)) {</span>
+<span class="fc" id="L284">                    ps.setBigDecimal(1, toMoney(signedAmount));</span>
+<span class="fc" id="L285">                    ps.setLong(2, account.accountNumber);</span>
+<span class="pc bpc" id="L286" title="1 of 2 branches missed.">                    if (ps.executeUpdate() != 1) {</span>
+<span class="nc" id="L287">                        throw new InvalidAccountException(</span>
+<span class="nc" id="L288">                                &quot;Account &quot; + account.accountNumber + &quot; does not exist in the database.&quot;);</span>
+                    }
+                }
+<span class="fc" id="L291">                Long sourceAccountNumber = null;</span>
+<span class="fc" id="L292">                Long destinationAccountNumber = null;</span>
+<span class="pc bpc" id="L293" title="1 of 2 branches missed.">                if (&quot;DEPOSIT&quot;.equals(type)) {</span>
+<span class="fc" id="L294">                    destinationAccountNumber = account.accountNumber;</span>
+<span class="pc bnc" id="L295" title="All 2 branches missed.">                } else if (&quot;WITHDRAWAL&quot;.equals(type)) {</span>
+<span class="nc" id="L296">                    sourceAccountNumber = account.accountNumber;</span>
+<span class="nc" id="L297">                } else {</span>
+<span class="nc" id="L298">                    throw new SQLException(&quot;Unsupported transaction type: &quot; + type);</span>
+                }
+<span class="fc" id="L300">                insertTransaction(conn, account.accountNumber, account.customer.fullName,</span>
+<span class="fc" id="L301">                        sourceAccountNumber, destinationAccountNumber,</span>
+<span class="fc" id="L302">                        type, Math.abs(signedAmount), null);</span>
+<span class="fc" id="L303">                conn.commit();</span>
+<span class="fc" id="L304">            } catch (SQLException | InvalidAccountException e) {</span>
+<span class="fc" id="L305">                conn.rollback();</span>
+<span class="fc" id="L306">                throw e;</span>
+            }
+        }
+<span class="fc" id="L309">    }</span>
+
+    public List&lt;Transaction&gt; getTransactionHistory(long accountNumber)
+            throws InvalidAccountException, SQLException {
+<span class="nc" id="L313">        String accountSql = &quot;SELECT 1 FROM accounts WHERE account_number = ?&quot;;</span>
+<span class="nc" id="L314">        String transactionSql = &quot;SELECT transaction_id, account_number, transaction_type, amount, &quot;</span>
+                + &quot;transaction_reference, transaction_date, customer_name, source_account_number, &quot;
+                + &quot;destination_account_number FROM transactions &quot;
+                + &quot;WHERE account_number = ? OR source_account_number = ? OR destination_account_number = ? &quot;
+                + &quot;ORDER BY transaction_date, transaction_id&quot;;
+<span class="nc" id="L319">        List&lt;Transaction&gt; transactions = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L321">        try (Connection conn = DBConnection.getConnection()) {</span>
+<span class="nc" id="L322">            try (PreparedStatement ps = conn.prepareStatement(accountSql)) {</span>
+<span class="nc" id="L323">                ps.setLong(1, accountNumber);</span>
+<span class="nc" id="L324">                try (ResultSet rs = ps.executeQuery()) {</span>
+<span class="nc bnc" id="L325" title="All 2 branches missed.">                    if (!rs.next()) {</span>
+<span class="nc" id="L326">                        throw new InvalidAccountException(</span>
+<span class="nc" id="L327">                                &quot;Account &quot; + accountNumber + &quot; does not exist.&quot;);</span>
+                    }
+                }
+            }
+
+<span class="nc" id="L332">            try (PreparedStatement ps = conn.prepareStatement(transactionSql)) {</span>
+<span class="nc" id="L333">                ps.setLong(1, accountNumber);</span>
+<span class="nc" id="L334">                ps.setLong(2, accountNumber);</span>
+<span class="nc" id="L335">                ps.setLong(3, accountNumber);</span>
+<span class="nc" id="L336">                try (ResultSet rs = ps.executeQuery()) {</span>
+<span class="nc bnc" id="L337" title="All 2 branches missed.">                    while (rs.next()) {</span>
+<span class="nc" id="L338">                        long sourceNumber = rs.getLong(&quot;source_account_number&quot;);</span>
+<span class="nc bnc" id="L339" title="All 2 branches missed.">                        Long sourceAccountNumber = rs.wasNull() ? null : sourceNumber;</span>
+<span class="nc" id="L340">                        long destinationNumber = rs.getLong(&quot;destination_account_number&quot;);</span>
+<span class="nc bnc" id="L341" title="All 2 branches missed.">                        Long destinationAccountNumber = rs.wasNull() ? null : destinationNumber;</span>
+
+<span class="nc" id="L343">                        transactions.add(new Transaction(</span>
+<span class="nc" id="L344">                                rs.getInt(&quot;transaction_id&quot;),</span>
+<span class="nc" id="L345">                                rs.getLong(&quot;account_number&quot;),</span>
+<span class="nc" id="L346">                                rs.getString(&quot;transaction_type&quot;),</span>
+<span class="nc" id="L347">                                rs.getBigDecimal(&quot;amount&quot;),</span>
+<span class="nc" id="L348">                                rs.getString(&quot;transaction_reference&quot;),</span>
+<span class="nc" id="L349">                                rs.getTimestamp(&quot;transaction_date&quot;),</span>
+<span class="nc" id="L350">                                rs.getString(&quot;customer_name&quot;),</span>
+<span class="nc" id="L351">                                sourceAccountNumber,</span>
+<span class="nc" id="L352">                                destinationAccountNumber));</span>
+                    }
+                }
+            }
+        }
+
+<span class="nc" id="L358">        return transactions;</span>
+    }
+
+    private void insertTransaction(Connection conn, long accountNumber, String customerName,
+            Long sourceAccountNumber, Long destinationAccountNumber, String type,
+            double amount, String reference) throws SQLException {
+<span class="fc" id="L364">        String sql = &quot;INSERT INTO transactions (account_number, customer_name, source_account_number, &quot;</span>
+                + &quot;destination_account_number, transaction_type, amount, transaction_reference) &quot;
+                + &quot;VALUES (?, ?, ?, ?, ?, ?, ?)&quot;;
+<span class="fc" id="L367">        try (PreparedStatement ps = conn.prepareStatement(sql)) {</span>
+<span class="fc" id="L368">            ps.setLong(1, accountNumber);</span>
+<span class="fc" id="L369">            ps.setString(2, customerName);</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">            if (sourceAccountNumber == null) {</span>
+<span class="fc" id="L371">                ps.setNull(3, Types.BIGINT);</span>
+<span class="fc" id="L372">            } else {</span>
+<span class="fc" id="L373">                ps.setLong(3, sourceAccountNumber);</span>
+            }
+<span class="pc bpc" id="L375" title="1 of 2 branches missed.">            if (destinationAccountNumber == null) {</span>
+<span class="nc" id="L376">                ps.setNull(4, Types.BIGINT);</span>
+<span class="nc" id="L377">            } else {</span>
+<span class="fc" id="L378">                ps.setLong(4, destinationAccountNumber);</span>
+            }
+<span class="fc" id="L380">            ps.setString(5, type);</span>
+<span class="fc" id="L381">            ps.setBigDecimal(6, toMoney(amount));</span>
+<span class="pc bpc" id="L382" title="1 of 2 branches missed.">            if (reference == null) {</span>
+<span class="fc" id="L383">                ps.setNull(7, Types.VARCHAR);</span>
+<span class="fc" id="L384">            } else {</span>
+<span class="nc" id="L385">                ps.setString(7, reference);</span>
+            }
+<span class="fc" id="L387">            ps.executeUpdate();</span>
+        }
+<span class="fc" id="L389">    }</span>
+
+    private BigDecimal toMoney(double amount) {
+<span class="fc" id="L392">        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);</span>
+    }
+
+    private void validate(Customer customer) throws InvalidAccountException {
+<span class="pc bpc" id="L396" title="2 of 4 branches missed.">        if (customer.firstName == null || customer.firstName.trim().isEmpty()</span>
+<span class="pc bpc" id="L397" title="2 of 4 branches missed.">                || customer.surname == null || customer.surname.trim().isEmpty()) {</span>
+<span class="nc" id="L398">            throw new InvalidAccountException(&quot;First name and surname are required.&quot;);</span>
+        }
+<span class="pc bpc" id="L400" title="1 of 2 branches missed.">        if (customer.fullName.length() &gt; 100) {</span>
+<span class="nc" id="L401">            throw new InvalidAccountException(&quot;The full name must be 100 characters or fewer.&quot;);</span>
+        }
+<span class="pc bpc" id="L403" title="2 of 4 branches missed.">        if (customer.email == null || customer.email.length() &gt; 100</span>
+<span class="pc bpc" id="L404" title="1 of 2 branches missed.">                || !EMAIL_PATTERN.matcher(customer.email).matches()) {</span>
+<span class="fc" id="L405">            throw new InvalidAccountException(&quot;The email address is not valid.&quot;);</span>
+        }
+<span class="nc bnc" id="L407" title="All 4 branches missed.">        if (customer.PhoneNumber == null || !PHONE_FORMAT.matcher(customer.PhoneNumber).matches()) {</span>
+<span class="nc" id="L408">            throw new InvalidAccountException(</span>
+<span class="nc" id="L409">                    &quot;The phone number can only contain digits, spaces, dashes, dots, parentheses, and a leading +.&quot;);</span>
+        }
+<span class="nc" id="L411">        String digits = customer.PhoneNumber.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;);</span>
+<span class="nc bnc" id="L412" title="All 4 branches missed.">        if (digits.length() &lt; 7 || digits.length() &gt; 15) {</span>
+<span class="nc" id="L413">            throw new InvalidAccountException(&quot;The phone number must have 7 to 15 digits.&quot;);</span>
+        }
+<span class="nc" id="L415">        customer.PhoneNumber = digits;</span>
+<span class="nc" id="L416">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
