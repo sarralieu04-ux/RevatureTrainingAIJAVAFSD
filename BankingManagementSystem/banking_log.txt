@@ -1,0 +1,11 @@
+2026-12-16 15:50:26 [INFO] Loaded 10 customers and 5 accounts from the database.
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1000 - Alice Win
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1001 - Alieu Johnson
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1002 - Nancy Johnson
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1003 - William Green
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1005 - Henry Bell
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1007 - Harold White
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1008 - Hank Brown
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1009 - Nelly Name
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1010 - Alison Wang
+2026-12-16 15:50:26 [INFO] Customer loaded: ID 1011 - Bob Grey

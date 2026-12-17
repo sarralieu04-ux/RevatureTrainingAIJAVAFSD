@@ -1,34 +1,60 @@
-package com.banking;
+package com.banking; //package
 
-import java.util.List;
+import java.util.List; //
 import java.util.Scanner;
 
 import com.banking.model.Account;
 import com.banking.model.CurrentAccount;
-import com.banking.model.Customer;
+import com.banking.model.Customer; //importing other important classes from the program
 import com.banking.model.SavingsAccount;
 import com.banking.model.Transaction;
 import com.banking.exception.InvalidAccountException;
 import com.banking.exception.InsufficientBalanceException;
 
-import java.sql.SQLException;
+import java.io.IOException;
+import java.util.logging.FileHandler; //log imports
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
+
+
+import java.sql.SQLException; //SQl exception and banking operations interface import
 import com.banking.operations.BankingOperations;
 
 
 public class Main {
     public static void main(String[] args) {
+
+        // Logging setup: writes to banking_log.txt in the project root
+        System.setProperty("java.util.logging.SimpleFormatter.format", "%1$tF %1$tT [%4$s] %5$s%n");
+        Logger logger = Logger.getLogger("com.banking");
+        logger.setUseParentHandlers(false); // keep log lines out of the console menu
+        try {
+            FileHandler fileHandler = new FileHandler("banking_log.txt", true); // true = keep old entries/keep data persistent
+            fileHandler.setFormatter(new SimpleFormatter());
+            logger.addHandler(fileHandler);
+        } catch (IOException e) { 
+            System.out.println("Could not open the log file: " + e.getMessage());
+        }
+
         BankingOperations ops = new BankingOperations();
         List<Customer> currentCustomers;
         List<Account> currentAccounts;
         try {
             currentCustomers = ops.loadCustomers();
             currentAccounts = ops.loadAccounts(currentCustomers);
-            System.out.println("Loaded " + currentCustomers.size() + " customers and "
-                    + currentAccounts.size() + " accounts from the database.");
+            System.out.println("Loaded " + currentCustomers.size() + " customers and " + currentAccounts.size() + " accounts from the database.");
+            
+            logger.info("Loaded " + currentCustomers.size() + " customers and "+ currentAccounts.size() + " accounts from the database.");
+            for (Customer loadedCustomer : currentCustomers) {
+                logger.info("Customer loaded: ID " + loadedCustomer.customerID + " - " + loadedCustomer.fullName);
+            }
+
         } catch (SQLException e) {
             System.out.println("Database import failed: " + e.getMessage());
             return;
         }
+
+
 
         Scanner sc = new Scanner(System.in);
         while (true) {
@@ -81,8 +107,7 @@ public class Main {
                                 Customer newCustomer = new Customer(firstName, surname, email, phoneNumber);
                                 ops.addCustomer(newCustomer);
                                 currentCustomers.add(newCustomer);
-                                System.out.println("New customer " + newCustomer.fullName
-                                        + " created successfully! Customer ID: " + newCustomer.customerID);
+                                logger.info("New customer created: " + newCustomer.fullName + " (ID: " + newCustomer.customerID + ")");
                             } catch (InvalidAccountException e) {
                                 System.out.println("Could not create customer: " + e.getMessage());
                             } catch (SQLException e) {
@@ -517,9 +542,7 @@ public class Main {
                         sc.close();
                         return;
                 }
-            //break;
             }
-            //break;
         }
     }
 
